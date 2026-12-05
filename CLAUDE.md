@@ -47,7 +47,20 @@ Les routes `/internal/**` ne sont **jamais** exposées par la gateway.
 - Seuils de constantes (RG-03) : `triagecare.danger-rules.vital-thresholds` dans `backend/triage-service/src/main/resources/application.yml`. Un seuil mal décrit empêche le démarrage. **Toute modification d'une règle impose d'incrémenter sa `version`**, enregistrée avec chaque alerte (RG-02).
 - Seuils et périmètres d'âge : à valider par le médecin référent.
 - Une consultation n'est évaluée qu'une fois (`POST /api/consultations/{id}/evaluate`) ; ses alertes ne sont plus modifiables ensuite.
-- API : `/api/patients` (POST, GET paginé `?code=`), `/api/patients/{id}`, `/api/consultations` (POST), `/api/consultations/{id}`, `/api/consultations/{id}/evaluate`, `/api/symptoms`. OpenAPI : `/v3/api-docs` et `/swagger-ui.html` du service.
+- API : `/api/patients` (POST, GET paginé `?code=`), `/api/patients/{id}`, `/api/consultations` (POST), `/api/consultations/{id}`, `/api/consultations/{id}/evaluate`, `/api/consultations/{id}/suggestions`, `/api/symptoms`. OpenAPI : `/v3/api-docs` et `/swagger-ui.html` du service.
+
+## Suggestions IA (ai-service, appelé par le triage-service)
+
+- `evaluate` : règles de danger dans leur propre transaction, **puis** appel à l'IA hors transaction (`ConsultationEvaluationService`). Les alertes sont acquises avant l'IA ; une panne ou un délai dépassé (connexion 2 s, lecture 25 s) donne une suggestion `UNAVAILABLE`, jamais une erreur. `POST /api/consultations/{id}/suggestions` redemande une suggestion tant que la consultation est `EN_ATTENTE_VALIDATION`.
+- Chaque demande est tracée dans `ai_suggestion` (RG-06), échecs compris : statut, orientation, hypothèses, conduite, sources, passages consultés, modèle, version du prompt. Statuts : `SUGGESTED`, `INSUFFICIENT_INFORMATION`, `REJECTED`, `UNAVAILABLE`.
+- Seul `ClinicalSummary` part vers l'ai-service (RG-08) : âge, sexe, grossesse, durée, constantes, symptômes du catalogue (code, libellé, intensité), alertes. Jamais le motif, les textes libres, le code ou les antécédents du patient. Ne pas y ajouter de champ sans revoir RG-08.
+- Garde-fous de l'ai-service (`SuggestionValidator`) : sans passage pertinent, pas d'appel au LLM ; sans source → information insuffisante ; source inconnue ou posologie (`DosageDetector`) → `REJECTED` ; alerte présente → orientation `URGENCE`. Le triage-service revérifie orientation et sources (contrainte SQL `ai_suggestion_sourced`).
+- Prompt : `ai-service/src/main/resources/prompts/suggestion-system-v1.txt`. **Toute modification impose une nouvelle version** (`SuggestionPrompts.VERSION`, nouveau fichier).
+- Protocoles de démonstration : `ai-service/src/main/resources/protocols/*.md` (en-tête `title`, `version`, `source`), indexés au démarrage. **Toute modification d'un protocole impose d'incrémenter sa `version`** : l'ancienne est désactivée, pas réécrite.
+- Recherche : le résumé complet plus une requête par symptôme, sélection alternée, `top-k` 8 passages au-dessus de `min-similarity` 0,5.
+- Réglages (variables d'environnement, hors Docker) : `GEMINI_CHAT_MODEL` (défaut `gemini-3.5-flash`), `GEMINI_THINKING_LEVEL` (défaut `LOW`, pour rester sous 20 s), `TRIAGECARE_RAG_TOP_K`, `TRIAGECARE_RAG_MIN_SIMILARITY`.
+- Sans `GEMINI_API_KEY`, l'ai-service démarre quand même (`AiModelsEnvironmentPostProcessor`) et répond 503 `AI_UNAVAILABLE` : la stack et la CI fonctionnent sans clé.
+- Tests : jamais d'appel réel au LLM. ai-service : `ScriptedChatModel` et `HashingEmbeddingModel` ; triage-service : `ScriptedSuggestionClient`.
 
 ## Stack et versions
 

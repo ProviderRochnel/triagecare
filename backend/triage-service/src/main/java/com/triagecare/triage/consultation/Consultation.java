@@ -5,6 +5,7 @@ import com.triagecare.triage.common.ErrorCode;
 import com.triagecare.triage.patient.Patient;
 import com.triagecare.triage.rules.ClinicalSnapshot;
 import com.triagecare.triage.rules.DangerSignal;
+import com.triagecare.triage.suggestion.ClinicalSummary;
 import com.triagecare.triage.symptom.SymptomCode;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -106,6 +107,30 @@ public class Consultation {
         LocalDate consultationDate = LocalDate.ofInstant(createdAt, zone);
         Set<SymptomCode> codes = symptoms.stream().map(SymptomEntry::code).collect(Collectors.toSet());
         return new ClinicalSnapshot(patient.ageInMonthsOn(consultationDate), codes, getVitals().measured());
+    }
+
+    /**
+     * Résumé transmis à l'IA (RG-08) : âge, sexe, grossesse, durée d'évolution, constantes, symptômes
+     * du catalogue et alertes déjà levées. Le motif, les textes libres, le code et les antécédents du
+     * patient ne sont jamais repris.
+     */
+    public ClinicalSummary toClinicalSummary(ZoneId zone) {
+        LocalDate consultationDate = LocalDate.ofInstant(createdAt, zone);
+        VitalSigns measured = getVitals();
+        return new ClinicalSummary(
+                patient.ageInMonthsOn(consultationDate),
+                patient.getSex().name(),
+                patient.getPregnant(),
+                onsetDays,
+                new ClinicalSummary.Vitals(measured.temperatureC(), measured.heartRate(), measured.respiratoryRate(),
+                        measured.spo2(), measured.systolicBp(), measured.diastolicBp(), measured.glucoseGPerL()),
+                symptoms.stream()
+                        .map(symptom -> new ClinicalSummary.Symptom(symptom.code().name(), symptom.label(),
+                                symptom.severity() == null ? null : symptom.severity().name()))
+                        .toList(),
+                dangerAlerts.stream()
+                        .map(alert -> new ClinicalSummary.Alert(alert.ruleId(), alert.message()))
+                        .toList());
     }
 
     /**

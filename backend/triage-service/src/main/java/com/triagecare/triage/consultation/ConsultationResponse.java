@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import com.triagecare.triage.common.MedicalDisclaimer;
 import com.triagecare.triage.patient.Patient;
 import com.triagecare.triage.patient.Sex;
+import com.triagecare.triage.suggestion.AiSuggestionResponse;
 import com.triagecare.triage.symptom.SymptomCategory;
 import com.triagecare.triage.symptom.SymptomCode;
 import java.time.Instant;
@@ -14,15 +15,18 @@ import java.util.UUID;
 
 /**
  * Consultation renvoyée par l'API. L'indicateur {@code urgentReferral} et les alertes de danger
- * sont placés en tête (RG-01) : un client qui lit la réponse les rencontre avant tout le reste.
+ * sont placés en tête (RG-01) : un client qui lit la réponse les rencontre avant tout le reste,
+ * suggestion de l'IA comprise. {@code aiSuggestion} est la dernière suggestion, {@code null} avant
+ * l'évaluation.
  */
-@JsonPropertyOrder({"id", "status", "urgentReferral", "dangerAlerts", "patient", "reason", "onsetDays", "vitals",
-        "symptoms", "createdAt", "evaluatedAt", "disclaimer"})
+@JsonPropertyOrder({"id", "status", "urgentReferral", "dangerAlerts", "aiSuggestion", "patient", "reason",
+        "onsetDays", "vitals", "symptoms", "createdAt", "evaluatedAt", "disclaimer"})
 public record ConsultationResponse(
         UUID id,
         ConsultationStatus status,
         boolean urgentReferral,
         List<DangerAlertResponse> dangerAlerts,
+        AiSuggestionResponse aiSuggestion,
         PatientSummary patient,
         String reason,
         Integer onsetDays,
@@ -40,7 +44,7 @@ public record ConsultationResponse(
 
     public record DangerAlertResponse(String ruleId, String ruleVersion, String message, Instant createdAt) {}
 
-    static ConsultationResponse from(Consultation consultation, ZoneId zone) {
+    static ConsultationResponse from(Consultation consultation, ZoneId zone, AiSuggestionResponse aiSuggestion) {
         Patient patient = consultation.getPatient();
         LocalDate consultationDate = LocalDate.ofInstant(consultation.getCreatedAt(), zone);
         return new ConsultationResponse(
@@ -51,6 +55,7 @@ public record ConsultationResponse(
                         .map(alert -> new DangerAlertResponse(
                                 alert.ruleId(), alert.ruleVersion(), alert.message(), alert.createdAt()))
                         .toList(),
+                aiSuggestion,
                 new PatientSummary(patient.getId(), patient.getCode(), patient.getSex(), patient.getPregnant(),
                         patient.ageInMonthsOn(consultationDate)),
                 consultation.getReason(),

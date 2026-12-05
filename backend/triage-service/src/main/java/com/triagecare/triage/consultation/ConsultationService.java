@@ -7,6 +7,8 @@ import com.triagecare.triage.patient.PatientRepository;
 import com.triagecare.triage.patient.PatientService;
 import com.triagecare.triage.rules.DangerRulesEngine;
 import com.triagecare.triage.rules.DangerSignal;
+import com.triagecare.triage.suggestion.AiSuggestionService;
+import com.triagecare.triage.suggestion.ClinicalSummary;
 import com.triagecare.triage.symptom.SymptomCode;
 import java.time.Clock;
 import java.util.ArrayList;
@@ -28,16 +30,19 @@ public class ConsultationService {
     private final ConsultationRepository consultations;
     private final PatientRepository patients;
     private final DangerRulesEngine dangerRules;
+    private final AiSuggestionService suggestions;
     private final Clock clock;
 
     ConsultationService(
             ConsultationRepository consultations,
             PatientRepository patients,
             DangerRulesEngine dangerRules,
+            AiSuggestionService suggestions,
             Clock clock) {
         this.consultations = consultations;
         this.patients = patients;
         this.dangerRules = dangerRules;
+        this.suggestions = suggestions;
         this.clock = clock;
     }
 
@@ -55,25 +60,39 @@ public class ConsultationService {
                 toSymptoms(request.symptoms()),
                 clock.instant());
         consultations.save(consultation);
-        return ConsultationResponse.from(consultation, clock.getZone());
+        return ConsultationResponse.from(consultation, clock.getZone(), null);
     }
 
     @Transactional(readOnly = true)
     public ConsultationResponse get(UUID id) {
-        return ConsultationResponse.from(require(id), clock.getZone());
+        return ConsultationResponse.from(require(id), clock.getZone(), suggestions.latestFor(id));
     }
 
     /**
      * Applique les règles de danger (RG-01, RG-02) et place la consultation en attente de validation.
      * Une consultation n'est évaluée qu'une fois : ses alertes ne peuvent plus être modifiées ensuite.
+     *
+     * @return le résumé non identifiant à soumettre à l'IA, alertes comprises
      */
-    public ConsultationResponse evaluate(UUID id) {
+    public ClinicalSummary applyDangerRules(UUID id) {
         Consultation consultation = require(id);
         List<DangerSignal> signals = dangerRules.evaluate(consultation.toClinicalSnapshot(clock.getZone()));
         consultation.recordEvaluation(signals, clock.instant());
         LOG.info("Consultation {} évaluée : {} alerte(s) de danger {}", id, signals.size(),
                 signals.stream().map(DangerSignal::ruleId).toList());
-        return ConsultationResponse.from(consultation, clock.getZone());
+        return consultation.toClinicalSummary(clock.getZone());
+    }
+
+    /** Résumé pour une nouvelle demande de suggestion, possible entre l'évaluation et la validation. */
+    @Transactional(readOnly = true)
+    public ClinicalSummary summaryForNewSuggestion(UUID id) {
+        Consultation consultation = require(id);
+        if (consultation.getStatus() != ConsultationStatus.EN_ATTENTE_VALIDATION) {
+            throw new DomainException(ErrorCode.SUGGESTION_NOT_ALLOWED,
+                    "Une suggestion ne peut être demandée que pour une consultation évaluée, en attente de "
+                            + "validation (statut actuel : " + consultation.getStatus() + ").");
+        }
+        return consultation.toClinicalSummary(clock.getZone());
     }
 
     private Consultation require(UUID id) {

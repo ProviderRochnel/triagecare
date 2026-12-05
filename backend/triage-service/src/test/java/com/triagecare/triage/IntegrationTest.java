@@ -12,12 +12,13 @@ import org.springframework.context.annotation.Import;
 /**
  * Test d'intégration complet contre un vrai PostgreSQL (Testcontainers). Toutes les classes
  * annotées partagent le même contexte Spring, donc le même conteneur : les données s'y cumulent,
- * chaque test crée ses propres patients et ne suppose jamais une base vide.
+ * chaque test crée ses propres patients et ne suppose jamais une base vide. L'ai-service est
+ * remplacé par {@link ScriptedSuggestionClient}.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, FakeAiServiceConfiguration.class})
 public @interface IntegrationTest {}

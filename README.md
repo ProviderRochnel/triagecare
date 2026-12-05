@@ -37,7 +37,8 @@ Puis ouvrir http://localhost:4200. Santé de l'API : http://localhost:8080/actua
 Arrêt : `docker compose down` (ajouter `-v` pour effacer la base).
 
 Les mots de passe par défaut ne servent qu'au développement local. Pour les changer, ou ajouter la clé du LLM,
-copier `.env.example` en `.env`.
+copier `.env.example` en `.env`. Sans clé Gemini, l'application fonctionne (alertes de danger comprises) mais
+les suggestions IA s'affichent comme « IA indisponible ».
 
 ## Développement
 
@@ -66,7 +67,7 @@ docs/        Cahier des charges
 
 - [x] J1 : monorepo, Docker Compose, squelettes Spring Boot et Angular, CI
 - [x] J2 : triage-service (patients, consultations, règles de danger)
-- [ ] J3 : ai-service (RAG, suggestions sourcées)
+- [x] J3 : ai-service (RAG, suggestions sourcées) et appel depuis le triage-service
 - [ ] J4 : parcours soignant dans le front
 - [ ] J5 : sécurité JWT, validation, revue médicale, audit
 - [ ] J6 : tableau de bord, tests Playwright, Kubernetes, démo en ligne

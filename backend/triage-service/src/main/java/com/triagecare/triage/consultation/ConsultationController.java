@@ -11,15 +11,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Consultations (F-04) et évaluation par les règles de danger (F-05). */
+/** Consultations (F-04), évaluation par les règles de danger (F-05) et suggestions de l'IA (F-06). */
 @RestController
 @RequestMapping("/api/consultations")
 class ConsultationController {
 
     private final ConsultationService service;
+    private final ConsultationEvaluationService evaluation;
 
-    ConsultationController(ConsultationService service) {
+    ConsultationController(ConsultationService service, ConsultationEvaluationService evaluation) {
         this.service = service;
+        this.evaluation = evaluation;
     }
 
     @PostMapping
@@ -33,8 +35,15 @@ class ConsultationController {
         return service.get(id);
     }
 
+    /** Applique les règles de danger, puis demande une suggestion à l'IA. */
     @PostMapping("/{id}/evaluate")
     ConsultationResponse evaluate(@PathVariable UUID id) {
-        return service.evaluate(id);
+        return evaluation.evaluate(id);
+    }
+
+    /** Redemande une suggestion à l'IA (consultation évaluée, pas encore validée). */
+    @PostMapping("/{id}/suggestions")
+    ConsultationResponse requestNewSuggestion(@PathVariable UUID id) {
+        return evaluation.requestNewSuggestion(id);
     }
 }

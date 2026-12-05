@@ -30,6 +30,9 @@ spring:
           # Réponses peu créatives et au format JSON (contrôlées ensuite par SuggestionValidator).
           temperature: 0.2
           response-mime-type: application/json
+          # Réflexion réduite : il s'agit de résumer les passages fournis, et le cahier des charges vise
+          # une suggestion en moins de 20 s. Valeurs possibles : MINIMAL, LOW, MEDIUM, HIGH.
+          thinking-level: ${GEMINI_THINKING_LEVEL:LOW}
         embedding:
           api-key: ${GEMINI_API_KEY:}
           text:
@@ -42,7 +45,8 @@ triagecare:
     embedding-model: ${spring.ai.google.genai.embedding.text.model}
     # Doit correspondre à la colonne vector(768) de protocol_chunk (migration V1).
     embedding-dimensions: 768
-    top-k: 5
+    # Passages transmis au LLM : assez pour couvrir plusieurs plaintes (fièvre et toux, par exemple).
+    top-k: ${TRIAGECARE_RAG_TOP_K:8}
     # En dessous de ce score, un passage est jugé non pertinent : sans passage, « information insuffisante » (RG-04).
     min-similarity: ${TRIAGECARE_RAG_MIN_SIMILARITY:0.5}
     max-chunk-chars: 1200

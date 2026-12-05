@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 public class SuggestionPrompts {
 
     public static final String VERSION = "suggestion-v1";
+    static final int MAX_SYMPTOM_QUERIES = 8;
     private static final String SYSTEM_PROMPT = "prompts/suggestion-system-v1.txt";
 
     private final String system;
@@ -37,8 +38,19 @@ public class SuggestionPrompts {
     }
 
     /** Texte de recherche des passages : le résumé clinique, sans les consignes. */
-    public String retrievalQuery(SuggestionRequest request) {
-        return summary(request);
+    /**
+     * Requêtes de recherche des passages : le résumé complet, puis une requête par symptôme (au plus
+     * {@value #MAX_SYMPTOM_QUERIES}) pour que chaque plainte trouve son protocole.
+     */
+    public List<String> retrievalQueries(SuggestionRequest request) {
+        List<String> queries = new ArrayList<>();
+        queries.add(summary(request));
+        String patient = "Patient de " + age(request.ageInMonths()) + " : ";
+        request.symptoms().stream()
+                .limit(MAX_SYMPTOM_QUERIES)
+                .map(symptom -> patient + symptom(symptom))
+                .forEach(queries::add);
+        return queries;
     }
 
     public String user(SuggestionRequest request, List<RetrievedPassage> passages) {
@@ -108,9 +120,13 @@ public class SuggestionPrompts {
     private static String symptoms(List<SuggestionRequest.Symptom> symptoms) {
         StringJoiner joiner = new StringJoiner(" ; ").setEmptyValue("aucun symptôme saisi");
         for (SuggestionRequest.Symptom symptom : symptoms) {
-            joiner.add(symptom.label() + (symptom.severity() == null ? "" : " (" + severity(symptom.severity()) + ")"));
+            joiner.add(symptom(symptom));
         }
         return joiner.toString();
+    }
+
+    private static String symptom(SuggestionRequest.Symptom symptom) {
+        return symptom.label() + (symptom.severity() == null ? "" : " (" + severity(symptom.severity()) + ")");
     }
 
     private static String severity(SuggestionRequest.Severity severity) {

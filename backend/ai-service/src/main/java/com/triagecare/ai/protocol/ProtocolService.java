@@ -8,8 +8,11 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.util.Comparator;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,10 +79,45 @@ public class ProtocolService {
 
     /** Passages pertinents pour la requête : au plus {@code topK}, au-dessus du seuil de similarité. */
     public List<RetrievedPassage> search(String query) {
-        float[] vector = embedder.embedQuery(query);
-        return protocols.findNearest(vector, rag.topK()).stream()
-                .filter(passage -> passage.similarity() >= rag.minSimilarity())
+        return search(List.of(query));
+    }
+
+    /**
+     * Passages pertinents pour plusieurs requêtes (par exemple le résumé complet, puis un symptôme par
+     * requête), vectorisées en un seul appel. La sélection alterne entre les requêtes, rang par rang :
+     * chaque requête apporte son meilleur passage avant qu'une autre n'en apporte un deuxième. Sans
+     * cela, un symptôme très documenté (la toux) évince les passages des autres (la fièvre).
+     *
+     * @return au plus {@code topK} passages distincts au-dessus du seuil, du plus au moins similaire
+     */
+    public List<RetrievedPassage> search(List<String> queries) {
+        if (queries.isEmpty()) {
+            return List.of();
+        }
+        List<List<RetrievedPassage>> candidates = embedder.embedQueries(queries).stream()
+                .map(vector -> protocols.findNearest(vector, rag.topK()).stream()
+                        .filter(passage -> passage.similarity() >= rag.minSimilarity())
+                        .toList())
                 .toList();
+        Map<List<String>, RetrievedPassage> selected = new LinkedHashMap<>();
+        int deepest = candidates.stream().mapToInt(List::size).max().orElse(0);
+        for (int rank = 0; rank < deepest && selected.size() < rag.topK(); rank++) {
+            for (List<RetrievedPassage> ranked : candidates) {
+                if (rank < ranked.size() && selected.size() < rag.topK()) {
+                    RetrievedPassage passage = ranked.get(rank);
+                    selected.merge(key(passage), passage,
+                            (kept, other) -> kept.similarity() >= other.similarity() ? kept : other);
+                }
+            }
+        }
+        return selected.values().stream()
+                .sorted(Comparator.comparingDouble(RetrievedPassage::similarity).reversed())
+                .toList();
+    }
+
+    /** Un passage est identifié par son document, sa version, sa section et son contenu. */
+    private static List<String> key(RetrievedPassage passage) {
+        return List.of(passage.document(), passage.version(), passage.section(), passage.content());
     }
 
     private void ensureNotImported(ProtocolDocument document) {

@@ -63,12 +63,16 @@ class SuggestionApiTests {
                 .isEqualTo("Résultat du TDR");
         assertThat(body.read("$.suggestion.conduite_a_tenir", List.class)).hasSize(2);
         assertThat(body.read("$.suggestion.orientation", String.class)).isEqualTo("SUR_PLACE");
-        assertThat(body.read("$.suggestion.sources[0].version", String.class)).isEqualTo("2026.12-demo");
+        assertThat(body.read("$.suggestion.sources[0].version", String.class)).isEqualTo("2026.12-demo.2");
         assertThat(body.read("$.suggestion.avertissement", String.class))
                 .isEqualTo("Aide à la décision · sous réserve d’avis médical");
         assertThat(body.read("$.model", String.class)).isEqualTo(ScriptedChatModel.MODEL_NAME);
         assertThat(body.read("$.promptVersion", String.class)).isEqualTo("suggestion-v1");
-        assertThat(body.read("$.passages", List.class)).isNotEmpty().hasSizeLessThanOrEqualTo(5);
+        assertThat(body.read("$.passages", List.class)).isNotEmpty().hasSizeLessThanOrEqualTo(8);
+        // Fièvre et toux : chaque plainte trouve son protocole.
+        assertThat(body.read("$.passages[*].document", List.class)).contains(
+                "Fièvre chez l'enfant de 2 mois à 5 ans",
+                "Toux ou difficultés respiratoires chez l'enfant de 2 mois à 5 ans");
         assertThat(body.read("$.generatedAt", String.class)).isNotBlank();
     }
 

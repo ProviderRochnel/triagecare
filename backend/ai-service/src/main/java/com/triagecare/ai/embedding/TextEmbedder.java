@@ -10,7 +10,12 @@ public interface TextEmbedder {
 
     List<float[]> embedDocuments(List<String> texts);
 
-    float[] embedQuery(String text);
+    /** Vectorise plusieurs requêtes en un seul appel au modèle. */
+    List<float[]> embedQueries(List<String> texts);
+
+    default float[] embedQuery(String text) {
+        return embedQueries(List.of(text)).getFirst();
+    }
 
     /** Nom du modèle de vectorisation, conservé avec chaque protocole indexé. */
     String modelName();

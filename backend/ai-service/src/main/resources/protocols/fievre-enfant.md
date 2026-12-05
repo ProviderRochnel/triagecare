@@ -1,11 +1,9 @@
 ---
 title: Fièvre chez l'enfant de 2 mois à 5 ans
-version: 2026.12-demo
-source: Démonstration TriageCare, rédigé d'après les principes de la PCIME (OMS). Contenu non validé, à faire relire par un médecin référent.
+version: 2026.12-demo.2
+source: Démonstration TriageCare, rédigé d'après les principes de la PCIME (OMS). Contenu non validé, à faire relire par un médecin référent. Aucune posologie : les traitements renvoient au protocole national en vigueur.
 ---
 # Fièvre chez l'enfant de 2 mois à 5 ans
-
-Contenu de démonstration. Ne pas utiliser en situation clinique réelle sans validation par un médecin référent. Ce protocole ne donne aucune posologie : les traitements renvoient au protocole national en vigueur.
 
 ## 1. Rechercher d'abord les signes généraux de danger
 

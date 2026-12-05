@@ -42,7 +42,7 @@ class ProtocolApiTests {
 
         assertThat(result).hasStatusOk();
         List<Map<String, Object>> seeded = json(result).read(
-                "$[?(@.version == '2026.12-demo')]");
+                "$[?(@.version == '2026.12-demo.2')]");
         assertThat(seeded).extracting(protocol -> protocol.get("title")).contains(FEVER, COUGH);
         assertThat(seeded).allSatisfy(protocol -> {
             assertThat(protocol.get("active")).isEqualTo(true);

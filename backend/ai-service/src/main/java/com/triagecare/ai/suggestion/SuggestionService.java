@@ -6,6 +6,7 @@ import com.triagecare.ai.protocol.ProtocolService;
 import com.triagecare.ai.protocol.RetrievedPassage;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.SystemMessage;
@@ -26,16 +27,18 @@ public class SuggestionService {
     private static final Logger LOG = LoggerFactory.getLogger(SuggestionService.class);
 
     private final ProtocolService protocols;
+    /** {@code null} quand aucune clé Gemini n'est configurée. */
     private final ChatModel chatModel;
     private final SuggestionPrompts prompts;
     private final SuggestionValidator validator = new SuggestionValidator();
     private final Clock clock;
     private final String configuredModel;
 
-    SuggestionService(ProtocolService protocols, ChatModel chatModel, SuggestionPrompts prompts, Clock clock,
+    SuggestionService(ProtocolService protocols, Optional<ChatModel> chatModel, SuggestionPrompts prompts,
+            Clock clock,
             @Value("${spring.ai.google.genai.chat.model:inconnu}") String configuredModel) {
         this.protocols = protocols;
-        this.chatModel = chatModel;
+        this.chatModel = chatModel.orElse(null);
         this.prompts = prompts;
         this.clock = clock;
         this.configuredModel = configuredModel;
@@ -60,13 +63,16 @@ public class SuggestionService {
 
     private List<RetrievedPassage> retrievePassages(SuggestionRequest request) {
         try {
-            return protocols.search(prompts.retrievalQuery(request));
+            return protocols.search(prompts.retrievalQueries(request));
         } catch (RuntimeException e) {
             throw unavailable("recherche des passages", e);
         }
     }
 
     private ChatResponse generate(SuggestionRequest request, List<RetrievedPassage> passages) {
+        if (chatModel == null) {
+            throw unavailable("génération", new IllegalStateException("aucun modèle de chat configuré"));
+        }
         Prompt prompt = new Prompt(List.of(
                 new SystemMessage(prompts.system()),
                 new UserMessage(prompts.user(request, passages))));
@@ -84,7 +90,8 @@ public class SuggestionService {
     private static DomainException unavailable(String step, RuntimeException cause) {
         LOG.warn("Service d'IA indisponible ({}) : {}", step, cause.toString());
         return new DomainException(ErrorCode.AI_UNAVAILABLE,
-                "Le service d'IA ne répond pas pour le moment. Les alertes de danger restent valables ; réessayez plus tard.");
+                "Le service d'IA ne répond pas pour le moment. Les alertes de danger restent valables ; "
+                        + "réessayez plus tard.");
     }
 
     private SuggestionResponse response(SuggestionStatus status, String message, Suggestion suggestion, String model,

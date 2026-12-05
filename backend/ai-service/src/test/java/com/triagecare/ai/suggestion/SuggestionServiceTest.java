@@ -2,7 +2,7 @@ package com.triagecare.ai.suggestion;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ChatModel;
 
@@ -24,12 +25,12 @@ class SuggestionServiceTest {
 
     private final ProtocolService protocols = mock(ProtocolService.class);
     private final ChatModel chatModel = mock(ChatModel.class);
-    private final SuggestionService service = new SuggestionService(protocols, chatModel, new SuggestionPrompts(),
-            Clock.fixed(Instant.parse("2026-12-05T10:00:00Z"), ZoneOffset.UTC), "gemini-test");
+    private final SuggestionService service = new SuggestionService(protocols, Optional.of(chatModel),
+            new SuggestionPrompts(), Clock.fixed(Instant.parse("2026-12-05T10:00:00Z"), ZoneOffset.UTC), "gemini-test");
 
     @Test
     void withoutRelevantPassageAnswersInsufficientInformationWithoutCallingTheLlm() {
-        when(protocols.search(anyString())).thenReturn(List.of());
+        when(protocols.search(anyList())).thenReturn(List.of());
 
         SuggestionResponse response = service.suggest(REQUEST);
 
@@ -44,7 +45,7 @@ class SuggestionServiceTest {
 
     @Test
     void aSearchFailureMeansTheAiIsUnavailable() {
-        when(protocols.search(anyString())).thenThrow(new IllegalStateException("quota dépassé"));
+        when(protocols.search(anyList())).thenThrow(new IllegalStateException("quota dépassé"));
 
         assertThatThrownBy(() -> service.suggest(REQUEST))
                 .isInstanceOfSatisfying(DomainException.class,

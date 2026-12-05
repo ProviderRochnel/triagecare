@@ -20,6 +20,35 @@ spring:
     password: ${AI_DB_PASSWORD:}
   flyway:
     locations: classpath:db/migration
+  ai:
+    google:
+      genai:
+        # Clé Google AI Studio, lue dans .env (jamais dans le code).
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          model: ${GEMINI_CHAT_MODEL:gemini-3.5-flash}
+          # Réponses peu créatives et au format JSON (contrôlées ensuite par SuggestionValidator).
+          temperature: 0.2
+          response-mime-type: application/json
+        embedding:
+          api-key: ${GEMINI_API_KEY:}
+          text:
+            model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+            dimensions: 768
+            task-type: RETRIEVAL_DOCUMENT
+
+triagecare:
+  rag:
+    embedding-model: ${spring.ai.google.genai.embedding.text.model}
+    # Doit correspondre à la colonne vector(768) de protocol_chunk (migration V1).
+    embedding-dimensions: 768
+    top-k: 5
+    # En dessous de ce score, un passage est jugé non pertinent : sans passage, « information insuffisante » (RG-04).
+    min-similarity: ${TRIAGECARE_RAG_MIN_SIMILARITY:0.5}
+    max-chunk-chars: 1200
+  protocols:
+    # Indexe au démarrage les protocoles de démonstration de src/main/resources/protocols.
+    seed: true
 
 management:
   endpoints:

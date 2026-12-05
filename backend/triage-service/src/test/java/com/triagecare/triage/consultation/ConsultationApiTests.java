@@ -93,7 +93,7 @@ class ConsultationApiTests {
                 {"patientId": "%s", "reason": "Ne tète plus",
                  "symptoms": [{"code": "UNABLE_TO_DRINK_OR_BREASTFEED"}]}
                 """.formatted(patientId));
-        api.post("/api/consultations/" + id + "/evaluate");
+        DocumentContext evaluated = json(api.post("/api/consultations/" + id + "/evaluate"));
 
         MvcTestResult result = api.get("/api/consultations/" + id);
 
@@ -102,7 +102,10 @@ class ConsultationApiTests {
         assertThat(body.read("$.status", String.class)).isEqualTo("EN_ATTENTE_VALIDATION");
         assertThat(body.read("$.urgentReferral", Boolean.class)).isTrue();
         assertThat(body.read("$.dangerAlerts[*].ruleId", List.class)).containsExactly("PCIME-SG-01");
-        assertThat(body.read("$.dangerAlerts[0].createdAt", String.class)).isNotBlank();
+        assertThat(body.read("$.dangerAlerts[0].createdAt", String.class))
+                .isEqualTo(evaluated.read("$.dangerAlerts[0].createdAt", String.class));
+        assertThat(body.read("$.evaluatedAt", String.class)).isEqualTo(evaluated.read("$.evaluatedAt", String.class));
+        assertThat(body.read("$.createdAt", String.class)).isEqualTo(evaluated.read("$.createdAt", String.class));
     }
 
     @Test

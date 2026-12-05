@@ -41,6 +41,14 @@ frontend (Angular 22) ──► gateway (Spring Cloud Gateway MVC, :8080)
 Routage de la gateway : `/api/protocols/**` → ai-service ; tout autre `/api/**` → triage-service.
 Les routes `/internal/**` ne sont **jamais** exposées par la gateway.
 
+## Règles de danger (triage-service)
+
+- Paquet `com.triagecare.triage.rules`, sans Spring ni IA. Le moteur applique toutes les règles dans l'ordre déclaré : signes généraux de danger PCIME (`PcimeGeneralDangerSignRule`, codés en dur, enfant de 2 à 59 mois), puis seuils de constantes.
+- Seuils de constantes (RG-03) : `triagecare.danger-rules.vital-thresholds` dans `backend/triage-service/src/main/resources/application.yml`. Un seuil mal décrit empêche le démarrage. **Toute modification d'une règle impose d'incrémenter sa `version`**, enregistrée avec chaque alerte (RG-02).
+- Seuils et périmètres d'âge : à valider par le médecin référent.
+- Une consultation n'est évaluée qu'une fois (`POST /api/consultations/{id}/evaluate`) ; ses alertes ne sont plus modifiables ensuite.
+- API : `/api/patients` (POST, GET paginé `?code=`), `/api/patients/{id}`, `/api/consultations` (POST), `/api/consultations/{id}`, `/api/consultations/{id}/evaluate`, `/api/symptoms`. OpenAPI : `/v3/api-docs` et `/swagger-ui.html` du service.
+
 ## Stack et versions
 
 Java 21 · Spring Boot 4.2 · Spring Cloud 2026.0 · Spring AI 2.1 · PostgreSQL 18 + pgvector ·

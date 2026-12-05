@@ -65,7 +65,7 @@ docs/        Cahier des charges
 ## Avancement
 
 - [x] J1 : monorepo, Docker Compose, squelettes Spring Boot et Angular, CI
-- [ ] J2 : triage-service (patients, consultations, règles de danger)
+- [x] J2 : triage-service (patients, consultations, règles de danger)
 - [ ] J3 : ai-service (RAG, suggestions sourcées)
 - [ ] J4 : parcours soignant dans le front
 - [ ] J5 : sécurité JWT, validation, revue médicale, audit

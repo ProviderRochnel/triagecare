@@ -27,8 +27,21 @@ spring:
     locations: classpath:db/migration
 
 triagecare:
+  # Fuseau servant à dater les consultations et à calculer l'âge des patients.
+  time-zone: ${TRIAGECARE_TIME_ZONE:UTC}
   ai-service:
     base-url: ${AI_SERVICE_URL:http://localhost:8082}
+  # Règles de danger (RG-03). Les signes généraux de danger PCIME sont codés en dur ;
+  # les seuils de constantes ci-dessous sont à valider par le médecin référent.
+  # Une alerte se déclenche si la mesure est strictement sous alert-below ou au-dessus de alert-above.
+  # Toute modification d'un seuil impose d'incrémenter sa version (traçabilité, RG-02).
+  danger-rules:
+    vital-thresholds:
+      - id: CONST-SPO2-BAS
+        version: "1"
+        vital: SPO2
+        alert-below: 90
+        message: "Saturation en oxygène (SpO2) inférieure à 90 %"
 
 management:
   endpoints:

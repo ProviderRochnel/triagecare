@@ -11,7 +11,9 @@ public enum ErrorCode {
     OTHER_SYMPTOM_REQUIRES_DETAIL(HttpStatus.BAD_REQUEST, "Symptôme à préciser"),
     PATIENT_NOT_FOUND(HttpStatus.NOT_FOUND, "Patient introuvable"),
     CONSULTATION_NOT_FOUND(HttpStatus.NOT_FOUND, "Consultation introuvable"),
-    INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT, "Changement de statut impossible");
+    INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT, "Changement de statut impossible"),
+    CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "Modification concurrente"),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne");
 
     private final HttpStatus status;
     private final String title;

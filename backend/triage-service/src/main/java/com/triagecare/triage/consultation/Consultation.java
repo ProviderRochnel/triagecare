@@ -1,0 +1,179 @@
+package com.triagecare.triage.consultation;
+
+import com.triagecare.triage.common.DomainException;
+import com.triagecare.triage.common.ErrorCode;
+import com.triagecare.triage.patient.Patient;
+import com.triagecare.triage.rules.ClinicalSnapshot;
+import com.triagecare.triage.rules.DangerSignal;
+import com.triagecare.triage.symptom.SymptomCode;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Consultation (F-04) : motif, constantes, symptômes et, après évaluation, alertes de danger.
+ * Les changements de statut passent tous par {@link ConsultationStatus#canTransitionTo} (RG-07).
+ */
+@Entity
+@Table(name = "consultation")
+public class Consultation {
+
+    @Id
+    private UUID id;
+
+    @Version
+    private Long version;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "patient_id", nullable = false)
+    private Patient patient;
+
+    @Column(nullable = false, length = 500)
+    private String reason;
+
+    @Column(name = "onset_days")
+    private Integer onsetDays;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private ConsultationStatus status;
+
+    @Embedded
+    private VitalSigns vitals;
+
+    @ElementCollection
+    @CollectionTable(name = "symptom_entry", joinColumns = @JoinColumn(name = "consultation_id"))
+    @OrderColumn(name = "position")
+    private List<SymptomEntry> symptoms = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "danger_alert", joinColumns = @JoinColumn(name = "consultation_id"))
+    @OrderColumn(name = "position")
+    private List<DangerAlert> dangerAlerts = new ArrayList<>();
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    @Column(name = "evaluated_at")
+    private Instant evaluatedAt;
+
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
+    protected Consultation() {
+        // JPA
+    }
+
+    public Consultation(
+            Patient patient,
+            String reason,
+            Integer onsetDays,
+            VitalSigns vitals,
+            List<SymptomEntry> symptoms,
+            Instant createdAt) {
+        this.id = UUID.randomUUID();
+        this.patient = patient;
+        this.reason = reason;
+        this.onsetDays = onsetDays;
+        this.vitals = vitals;
+        this.symptoms.addAll(symptoms);
+        this.status = ConsultationStatus.BROUILLON;
+        this.createdAt = createdAt;
+    }
+
+    /** Données non identifiantes soumises aux règles de danger : âge au jour de la consultation. */
+    public ClinicalSnapshot toClinicalSnapshot(ZoneId zone) {
+        LocalDate consultationDate = LocalDate.ofInstant(createdAt, zone);
+        Set<SymptomCode> codes = symptoms.stream().map(SymptomEntry::code).collect(Collectors.toSet());
+        return new ClinicalSnapshot(patient.ageInMonthsOn(consultationDate), codes, getVitals().measured());
+    }
+
+    /**
+     * Enregistre le résultat des règles de danger : seule voie de création des alertes (RG-02).
+     * La consultation passe alors en attente de validation par le soignant.
+     */
+    public void recordEvaluation(List<DangerSignal> signals, Instant evaluatedAt) {
+        transitionTo(ConsultationStatus.EN_ATTENTE_VALIDATION);
+        for (DangerSignal signal : signals) {
+            dangerAlerts.add(new DangerAlert(signal.ruleId(), signal.ruleVersion(), signal.message(), evaluatedAt));
+        }
+        this.evaluatedAt = evaluatedAt;
+    }
+
+    public boolean requiresUrgentReferral() {
+        return !dangerAlerts.isEmpty();
+    }
+
+    private void transitionTo(ConsultationStatus target) {
+        if (!status.canTransitionTo(target)) {
+            throw new DomainException(ErrorCode.INVALID_STATUS_TRANSITION,
+                    "Une consultation au statut " + status + " ne peut pas passer au statut " + target + ".");
+        }
+        this.status = target;
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public Patient getPatient() {
+        return patient;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public Integer getOnsetDays() {
+        return onsetDays;
+    }
+
+    public ConsultationStatus getStatus() {
+        return status;
+    }
+
+    /** Hibernate renvoie {@code null} quand aucune constante n'a été saisie. */
+    public VitalSigns getVitals() {
+        return vitals == null ? VitalSigns.EMPTY : vitals;
+    }
+
+    public List<SymptomEntry> getSymptoms() {
+        return Collections.unmodifiableList(symptoms);
+    }
+
+    public List<DangerAlert> getDangerAlerts() {
+        return Collections.unmodifiableList(dangerAlerts);
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getEvaluatedAt() {
+        return evaluatedAt;
+    }
+
+    public Instant getClosedAt() {
+        return closedAt;
+    }
+}

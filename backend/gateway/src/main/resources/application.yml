@@ -1,0 +1,37 @@
+server:
+  port: 8080
+  shutdown: graceful
+
+spring:
+  application:
+    name: gateway
+  threads:
+    virtual:
+      enabled: true
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          # Ordre important : la route la plus spécifique d'abord.
+          # Les routes /internal/** ne sont volontairement jamais exposées.
+          routes:
+            - id: ai-service-protocols
+              uri: ${AI_SERVICE_URL:http://localhost:8082}
+              order: 0
+              predicates:
+                - Path=/api/protocols,/api/protocols/**
+            - id: triage-service-api
+              uri: ${TRIAGE_SERVICE_URL:http://localhost:8081}
+              order: 10
+              predicates:
+                - Path=/api/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

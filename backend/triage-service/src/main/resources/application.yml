@@ -1,0 +1,41 @@
+server:
+  port: 8081
+  shutdown: graceful
+
+spring:
+  application:
+    name: triage-service
+  config:
+    # Lecture du .env de la racine du dépôt pour les lancements hors Docker
+    # (mvnw spring-boot:run ou IDE). Ignoré s'il n'existe pas (Docker, CI).
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../../.env[.properties]
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${TRIAGE_DB_URL:jdbc:postgresql://localhost:5432/triage}
+    username: ${TRIAGE_DB_USER:triage}
+    password: ${TRIAGE_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Le schéma est géré exclusivement par Flyway.
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+
+triagecare:
+  ai-service:
+    base-url: ${AI_SERVICE_URL:http://localhost:8082}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

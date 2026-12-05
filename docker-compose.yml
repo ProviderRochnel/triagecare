@@ -1,0 +1,120 @@
+# Démarrage local en une commande (CA-07) :
+#   docker compose up -d --build      →  http://localhost:4200
+# Les mots de passe par défaut ci-dessous servent uniquement au développement local ;
+# les surcharger dans un fichier .env (voir .env.example).
+name: triagecare
+
+# Réglages communs aux services Spring Boot (image construite par backend/Dockerfile).
+x-spring-service: &spring-service
+  restart: unless-stopped
+  deploy:
+    resources:
+      limits:
+        memory: 512M
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev_only}
+      TRIAGE_DB_PASSWORD: ${TRIAGE_DB_PASSWORD:-triage_dev_only}
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:-ai_dev_only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # PostgreSQL 18 : le volume se monte sur /var/lib/postgresql (et non plus /data).
+      - pgdata:/var/lib/postgresql
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Via TCP : pendant l'initialisation, le serveur temporaire n'écoute que sur le socket local.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ai"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  triage-service:
+    <<: *spring-service
+    build:
+      context: ./backend
+      args:
+        SERVICE: triage-service
+    image: triagecare/triage-service:local
+    environment:
+      TRIAGE_DB_URL: jdbc:postgresql://postgres:5432/triage
+      TRIAGE_DB_USER: triage
+      TRIAGE_DB_PASSWORD: ${TRIAGE_DB_PASSWORD:-triage_dev_only}
+      AI_SERVICE_URL: http://ai-service:8082
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 18
+      start_period: 20s
+
+  ai-service:
+    <<: *spring-service
+    build:
+      context: ./backend
+      args:
+        SERVICE: ai-service
+    image: triagecare/ai-service:local
+    environment:
+      AI_DB_URL: jdbc:postgresql://postgres:5432/ai
+      AI_DB_USER: ai
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:-ai_dev_only}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 18
+      start_period: 20s
+
+  gateway:
+    <<: *spring-service
+    build:
+      context: ./backend
+      args:
+        SERVICE: gateway
+    image: triagecare/gateway:local
+    environment:
+      TRIAGE_SERVICE_URL: http://triage-service:8081
+      AI_SERVICE_URL: http://ai-service:8082
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      triage-service:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 3s
+      retries: 18
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+    image: triagecare/frontend:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4200:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+volumes:
+  pgdata:

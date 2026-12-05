@@ -1,0 +1,37 @@
+# --- Secrets : ne jamais versionner ---
+.env
+.env.*
+!.env.example
+
+# --- Java / Maven ---
+target/
+*.class
+hs_err_pid*
+replay_pid*
+
+# --- Node / Angular ---
+node_modules/
+dist/
+.angular/
+coverage/
+test-results/
+playwright-report/
+
+# --- IDE ---
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+
+# --- Systèmes ---
+.DS_Store
+Thumbs.db
+*.log
+
+# --- Claude Code (réglages personnels) ---
+.claude/settings.local.json

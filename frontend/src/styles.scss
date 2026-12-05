@@ -1,0 +1,31 @@
+/* Styles globaux TriageCare. Couleurs choisies pour un contraste AA minimum. */
+:root {
+  --tc-primary: #10213f;
+  --tc-on-primary: #ffffff;
+  --tc-surface: #ffffff;
+  --tc-on-surface: #1a1f2b;
+  --tc-warning-bg: #fff4e0;
+  --tc-warning-fg: #6b3d00;
+  --tc-warning-border: #c77700;
+  --tc-danger-bg: #b3261e;
+  --tc-on-danger: #ffffff;
+
+  color-scheme: light;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--tc-surface);
+  color: var(--tc-on-surface);
+}
+
+:focus-visible {
+  outline: 3px solid var(--tc-warning-border);
+  outline-offset: 2px;
+}

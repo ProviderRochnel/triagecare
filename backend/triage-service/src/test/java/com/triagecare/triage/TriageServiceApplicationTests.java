@@ -31,7 +31,8 @@ class TriageServiceApplicationTests {
         HttpResponse<String> response = get("/v3/api-docs");
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).contains("\"openapi\"", "/api/patients", "/api/consultations/{id}/evaluate");
+        assertThat(response.body()).contains("\"openapi\"", "/api/patients", "/api/consultations/{id}/evaluate",
+                "/api/consultations/{id}/suggestions");
     }
 
     private HttpResponse<String> get(String path) throws Exception {

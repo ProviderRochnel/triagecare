@@ -1,3 +1,6 @@
+@if (isLoginRoute()) {
+  <router-outlet />
+} @else {
 <div class="app-shell">
   <aside class="sidebar" aria-label="Navigation principale">
     <a class="brand" routerLink="/" aria-label="Accueil TriageCare">
@@ -9,7 +12,7 @@
     </a>
 
     <nav class="primary-nav" aria-label="Modules disponibles">
-      @for (item of availableNavigation; track item.route) {
+      @for (item of visibleNavigation(); track item.route) {
         <a
           [routerLink]="item.route"
           routerLinkActive="active"
@@ -35,9 +38,17 @@
     <div class="sidebar-profile">
       <p-avatar label="TC" shape="circle" styleClass="profile-avatar" />
       <div>
-        <strong>Utilisateur démo</strong>
-        <span>Personnel soignant</span>
+          <strong>{{ auth.currentUser()?.displayName ?? 'Utilisateur démo' }}</strong>
+          <span>{{ auth.currentUser()?.role ?? 'Personnel soignant' }}</span>
       </div>
+        <p-button
+          type="button"
+          icon="pi pi-sign-out"
+          [text]="true"
+          severity="secondary"
+          aria-label="Se déconnecter"
+          (onClick)="logout()"
+        />
     </div>
   </aside>
 
@@ -100,7 +111,7 @@
     </span>
   </ng-template>
   <nav class="primary-nav" aria-label="Navigation principale mobile">
-    @for (item of availableNavigation; track item.route) {
+    @for (item of visibleNavigation(); track item.route) {
       <a
         [routerLink]="item.route"
         routerLinkActive="active"
@@ -114,3 +125,4 @@
     }
   </nav>
 </p-drawer>
+}

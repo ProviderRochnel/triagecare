@@ -24,7 +24,18 @@ spring:
               uri: ${TRIAGE_SERVICE_URL:http://localhost:8081}
               order: 10
               predicates:
-                - Path=/api/**
+                - Path=/api/patients,/api/patients/**,/api/consultations,/api/consultations/**,/api/symptoms,/api/symptoms/**,/api/audit-events,/api/audit-events/**
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${TRIAGECARE_JWT_ISSUER:http://triagecare.local}
+
+triagecare:
+  security:
+    jwt-secret: ${TRIAGECARE_JWT_SECRET:triagecare-local-development-secret-change-me-32bytes}
+    jwt-issuer: ${TRIAGECARE_JWT_ISSUER:http://triagecare.local}
+    demo-password: ${TRIAGECARE_DEMO_PASSWORD:demo}
 
 management:
   endpoints:

@@ -3,9 +3,11 @@ package com.triagecare.triage.patient;
 import com.triagecare.triage.common.DomainException;
 import com.triagecare.triage.common.ErrorCode;
 import com.triagecare.triage.common.PageResponse;
+import com.triagecare.triage.audit.AuditService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -23,10 +25,12 @@ public class PatientService {
 
     private final PatientRepository patients;
     private final Clock clock;
+    private final AuditService audit;
 
-    PatientService(PatientRepository patients, Clock clock) {
+    PatientService(PatientRepository patients, Clock clock, AuditService audit) {
         this.patients = patients;
         this.clock = clock;
+        this.audit = audit;
     }
 
     public PatientResponse create(CreatePatientRequest request) {
@@ -44,6 +48,8 @@ public class PatientService {
                 blankToNull(request.allergies()),
                 clock.instant());
         patients.save(patient);
+        audit.record(null, patient.getId(), "PATIENT_CREATED", "SYSTEM",
+                Map.of("code", patient.getCode()));
         return PatientResponse.from(patient, today);
     }
 

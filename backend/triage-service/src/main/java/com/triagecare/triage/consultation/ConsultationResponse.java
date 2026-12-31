@@ -20,7 +20,8 @@ import java.util.UUID;
  * l'évaluation.
  */
 @JsonPropertyOrder({"id", "status", "urgentReferral", "dangerAlerts", "aiSuggestion", "patient", "reason",
-        "onsetDays", "vitals", "symptoms", "createdAt", "evaluatedAt", "disclaimer"})
+        "onsetDays", "vitals", "symptoms", "createdAt", "evaluatedAt", "validatedAt", "validatedBy",
+        "reviewedAt", "reviewedBy", "reviewNote", "disclaimer"})
 public record ConsultationResponse(
         UUID id,
         ConsultationStatus status,
@@ -34,7 +35,12 @@ public record ConsultationResponse(
         List<SymptomResponse> symptoms,
         Instant createdAt,
         Instant evaluatedAt,
-        String disclaimer) {
+        String disclaimer,
+        Instant validatedAt,
+        String validatedBy,
+        Instant reviewedAt,
+        String reviewedBy,
+        String reviewNote) {
 
     /** Patient tel qu'il était le jour de la consultation : âge en mois révolus à cette date. */
     public record PatientSummary(UUID id, String code, Sex sex, Boolean pregnant, int ageInMonths) {}
@@ -67,6 +73,11 @@ public record ConsultationResponse(
                         .toList(),
                 consultation.getCreatedAt(),
                 consultation.getEvaluatedAt(),
-                MedicalDisclaimer.TEXT);
+                MedicalDisclaimer.TEXT,
+                consultation.getValidatedAt(),
+                consultation.getValidatedBy(),
+                consultation.getReviewedAt(),
+                consultation.getReviewedBy(),
+                consultation.getReviewNote());
     }
 }

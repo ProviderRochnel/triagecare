@@ -108,4 +108,25 @@ export class TriageApi {
   evaluateConsultation(id: string): Observable<ConsultationResult> {
     return this.http.post<ConsultationResult>(`/api/consultations/${encodeURIComponent(id)}/evaluate`, {});
   }
+
+  validateConsultation(id: string, actor: string): Observable<ConsultationResult> {
+    return this.http.post<ConsultationResult>(
+      `/api/consultations/${encodeURIComponent(id)}/validate`,
+      { actor },
+    );
+  }
+
+  referConsultationUrgently(id: string, actor: string): Observable<ConsultationResult> {
+    return this.http.post<ConsultationResult>(
+      `/api/consultations/${encodeURIComponent(id)}/refer-urgently`,
+      { actor },
+    );
+  }
+
+  reviewConsultation(id: string, actor: string, note: string): Observable<ConsultationResult> {
+    return this.http.post<ConsultationResult>(
+      `/api/consultations/${encodeURIComponent(id)}/review`,
+      { actor, note },
+    );
+  }
 }

@@ -292,6 +292,53 @@
           </p-message>
         }
 
+        @if (consultation.status === 'EN_ATTENTE_VALIDATION') {
+          <p-panel header="Décision humaine requise" styleClass="human-decision-panel">
+            @if (consultation.urgentReferral) {
+              <p>L’alerte de danger est non masquable. Confirmez le référencement en urgence.</p>
+              <p-button
+                label="Référer en urgence"
+                severity="danger"
+                icon="pi pi-exclamation-triangle"
+                [loading]="busy()"
+                (onClick)="referConsultationUrgently()"
+              />
+            } @else {
+              <p>Après examen clinique, validez cette consultation pour clôturer le dossier.</p>
+              <p-button
+                label="Valider la consultation"
+                severity="success"
+                icon="pi pi-check"
+                [loading]="busy()"
+                (onClick)="validateConsultation()"
+              />
+            }
+          </p-panel>
+        }
+
+        @if (consultation.status === 'VALIDEE' || consultation.status === 'REFEREE_URGENCE') {
+          <p-panel header="Revue médicale" styleClass="human-decision-panel">
+            <label class="field" for="review-note">
+              <span>Note de revue</span>
+              <textarea
+                pTextarea
+                id="review-note"
+                [ngModel]="reviewNote()"
+                (ngModelChange)="reviewNote.set($event)"
+                rows="3"
+                maxlength="2000"
+              ></textarea>
+            </label>
+            <p-button
+              label="Passer en revue"
+              severity="secondary"
+              [outlined]="true"
+              [loading]="busy()"
+              (onClick)="reviewConsultation()"
+            />
+          </p-panel>
+        }
+
         @if (consultation.aiSuggestion; as suggestion) {
           <p-panel class="suggestion-panel" aria-labelledby="suggestion-title">
             <ng-template #header>

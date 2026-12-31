@@ -46,4 +46,22 @@ class ConsultationController {
     ConsultationResponse requestNewSuggestion(@PathVariable UUID id) {
         return evaluation.requestNewSuggestion(id);
     }
+
+    /** Validation humaine d'une consultation sans alerte de danger. */
+    @PostMapping("/{id}/validate")
+    ConsultationResponse validate(@PathVariable UUID id, @Valid @RequestBody HumanDecisionRequest request) {
+        return service.validate(id, request);
+    }
+
+    /** Décision humaine de référer en urgence une consultation avec alerte. */
+    @PostMapping("/{id}/refer-urgently")
+    ConsultationResponse referUrgently(@PathVariable UUID id, @Valid @RequestBody HumanDecisionRequest request) {
+        return service.referUrgently(id, request);
+    }
+
+    /** Reprise d'une consultation clôturée pour une revue médicale. */
+    @PostMapping("/{id}/review")
+    ConsultationResponse review(@PathVariable UUID id, @Valid @RequestBody ReviewRequest request) {
+        return service.review(id, request);
+    }
 }

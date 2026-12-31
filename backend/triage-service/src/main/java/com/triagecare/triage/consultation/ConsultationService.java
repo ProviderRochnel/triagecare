@@ -2,6 +2,7 @@ package com.triagecare.triage.consultation;
 
 import com.triagecare.triage.common.DomainException;
 import com.triagecare.triage.common.ErrorCode;
+import com.triagecare.triage.audit.AuditService;
 import com.triagecare.triage.patient.Patient;
 import com.triagecare.triage.patient.PatientRepository;
 import com.triagecare.triage.patient.PatientService;
@@ -16,6 +17,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -32,18 +34,21 @@ public class ConsultationService {
     private final DangerRulesEngine dangerRules;
     private final AiSuggestionService suggestions;
     private final Clock clock;
+    private final AuditService audit;
 
     ConsultationService(
             ConsultationRepository consultations,
             PatientRepository patients,
             DangerRulesEngine dangerRules,
             AiSuggestionService suggestions,
-            Clock clock) {
+            Clock clock,
+            AuditService audit) {
         this.consultations = consultations;
         this.patients = patients;
         this.dangerRules = dangerRules;
         this.suggestions = suggestions;
         this.clock = clock;
+        this.audit = audit;
     }
 
     /** Enregistre la consultation au statut brouillon, sans l'évaluer. */
@@ -60,6 +65,8 @@ public class ConsultationService {
                 toSymptoms(request.symptoms()),
                 clock.instant());
         consultations.save(consultation);
+        audit.record(consultation.getId(), patient.getId(), "CONSULTATION_CREATED", "SYSTEM",
+                Map.of("status", consultation.getStatus().name()));
         return ConsultationResponse.from(consultation, clock.getZone(), null);
     }
 
@@ -78,6 +85,8 @@ public class ConsultationService {
         Consultation consultation = require(id);
         List<DangerSignal> signals = dangerRules.evaluate(consultation.toClinicalSnapshot(clock.getZone()));
         consultation.recordEvaluation(signals, clock.instant());
+        audit.record(id, consultation.getPatient().getId(), "CONSULTATION_EVALUATED", "SYSTEM",
+                Map.of("alertCount", signals.size()));
         LOG.info("Consultation {} évaluée : {} alerte(s) de danger {}", id, signals.size(),
                 signals.stream().map(DangerSignal::ruleId).toList());
         return consultation.toClinicalSummary(clock.getZone());
@@ -93,6 +102,34 @@ public class ConsultationService {
                             + "validation (statut actuel : " + consultation.getStatus() + ").");
         }
         return consultation.toClinicalSummary(clock.getZone());
+    }
+
+    public ConsultationResponse validate(UUID id, HumanDecisionRequest request) {
+        Consultation consultation = require(id);
+        consultation.validate(request.actor(), clock.instant());
+        consultations.save(consultation);
+        audit.record(id, consultation.getPatient().getId(), "CONSULTATION_VALIDATED", request.actor(),
+                Map.of("status", consultation.getStatus().name()));
+        return ConsultationResponse.from(consultation, clock.getZone(), suggestions.latestFor(id));
+    }
+
+    public ConsultationResponse referUrgently(UUID id, HumanDecisionRequest request) {
+        Consultation consultation = require(id);
+        consultation.referUrgently(request.actor(), clock.instant());
+        consultations.save(consultation);
+        audit.record(id, consultation.getPatient().getId(), "CONSULTATION_REFERRED_URGENTLY", request.actor(),
+                Map.of("status", consultation.getStatus().name()));
+        return ConsultationResponse.from(consultation, clock.getZone(), suggestions.latestFor(id));
+    }
+
+    public ConsultationResponse review(UUID id, ReviewRequest request) {
+        Consultation consultation = require(id);
+        consultation.review(request.note(), request.actor(), clock.instant());
+        consultations.save(consultation);
+        audit.record(id, consultation.getPatient().getId(), "CONSULTATION_REVIEWED", request.actor(),
+                Map.of("status", consultation.getStatus().name(),
+                        "note", request.note() == null ? "" : request.note()));
+        return ConsultationResponse.from(consultation, clock.getZone(), suggestions.latestFor(id));
     }
 
     private Consultation require(UUID id) {

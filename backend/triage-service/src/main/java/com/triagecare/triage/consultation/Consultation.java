@@ -81,6 +81,21 @@ public class Consultation {
     @Column(name = "closed_at")
     private Instant closedAt;
 
+    @Column(name = "validated_at")
+    private Instant validatedAt;
+
+    @Column(name = "validated_by", length = 100)
+    private String validatedBy;
+
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
+
+    @Column(name = "reviewed_by", length = 100)
+    private String reviewedBy;
+
+    @Column(name = "review_note", length = 2000)
+    private String reviewNote;
+
     protected Consultation() {
         // JPA
     }
@@ -145,6 +160,45 @@ public class Consultation {
         this.evaluatedAt = evaluatedAt;
     }
 
+    /** Validation humaine obligatoire pour une consultation sans alerte de danger. */
+    public void validate(String actor, Instant validatedAt) {
+        if (requiresUrgentReferral()) {
+            throw new DomainException(ErrorCode.INVALID_STATUS_TRANSITION,
+                    "Une consultation avec alerte de danger doit être référée en urgence.");
+        }
+        transitionTo(ConsultationStatus.VALIDEE);
+        validateFields(actor, validatedAt);
+        this.closedAt = validatedAt;
+    }
+
+    /** Décision humaine obligatoire pour une consultation avec alerte de danger. */
+    public void referUrgently(String actor, Instant referredAt) {
+        if (!requiresUrgentReferral()) {
+            throw new DomainException(ErrorCode.INVALID_STATUS_TRANSITION,
+                    "Une consultation sans alerte de danger ne peut pas être référée en urgence.");
+        }
+        transitionTo(ConsultationStatus.REFEREE_URGENCE);
+        validateFields(actor, referredAt);
+        this.closedAt = referredAt;
+    }
+
+    /** Reprise d'une consultation déjà validée ou référée pour une revue médicale. */
+    public void review(String note, String actor, Instant reviewedAt) {
+        transitionTo(ConsultationStatus.REVUE);
+        this.reviewNote = note == null ? null : note.strip();
+        this.reviewedBy = actor.strip();
+        this.reviewedAt = reviewedAt;
+    }
+
+    private void validateFields(String actor, Instant decisionAt) {
+        if (actor == null || actor.isBlank()) {
+            throw new DomainException(ErrorCode.VALIDATION_ERROR,
+                    "L'identité du soignant ayant pris la décision est obligatoire.");
+        }
+        this.validatedBy = actor.strip();
+        this.validatedAt = decisionAt;
+    }
+
     public boolean requiresUrgentReferral() {
         return !dangerAlerts.isEmpty();
     }
@@ -200,5 +254,29 @@ public class Consultation {
 
     public Instant getClosedAt() {
         return closedAt;
+    }
+
+    public Instant getValidatedAt() {
+        return validatedAt;
+    }
+
+    public String getValidatedBy() {
+        return validatedBy;
+    }
+
+    public Instant getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public String getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public String getReviewNote() {
+        return reviewNote;
+    }
+
+    public boolean isClosed() {
+        return status.isClosed();
     }
 }

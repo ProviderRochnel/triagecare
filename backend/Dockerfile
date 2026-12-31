@@ -15,8 +15,8 @@ COPY triage-service/pom.xml triage-service/
 COPY ai-service/pom.xml ai-service/
 COPY ${SERVICE}/src ${SERVICE}/src
 
-RUN --mount=type=cache,target=/root/.m2 \
-    chmod +x mvnw \
+RUN chmod +x mvnw \
+    && export MAVEN_USER_HOME=/tmp/maven-home \
     && ./mvnw -B -ntp -q -pl ${SERVICE} -am package -DskipTests \
     && cp ${SERVICE}/target/${SERVICE}-*.jar application.jar \
     && java -Djarmode=tools -jar application.jar extract --layers --destination extracted

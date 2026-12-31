@@ -1,9 +1,21 @@
-/* Styles globaux TriageCare. Couleurs choisies pour un contraste AA minimum. */
+/* Systeme de design TriageCare */
+@import 'primeicons/primeicons.css';
+
 :root {
-  --tc-primary: #10213f;
+  --tc-primary: #172554;
   --tc-on-primary: #ffffff;
   --tc-surface: #ffffff;
-  --tc-on-surface: #1a1f2b;
+  --tc-on-surface: #172033;
+  --tc-background: #f8fafc;
+  --tc-muted: #64748b;
+  --tc-blue: #2563eb;
+  --tc-blue-pastel: #e8f1ff;
+  --tc-green-pastel: #dcfce7;
+  --tc-violet-pastel: #ede9fe;
+  --tc-pink-pastel: #fce7f3;
+  --tc-line: #e2e8f0;
+  --tc-radius-lg: 1.25rem;
+  --tc-shadow-sm: 0 8px 24px rgb(15 23 42 / 5%);
   --tc-warning-bg: #fff4e0;
   --tc-warning-fg: #6b3d00;
   --tc-warning-border: #c77700;
@@ -21,7 +33,7 @@
 
 body {
   margin: 0;
-  background: var(--tc-surface);
+  background: var(--tc-background);
   color: var(--tc-on-surface);
 }
 

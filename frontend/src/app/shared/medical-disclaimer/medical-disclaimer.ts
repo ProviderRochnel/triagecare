@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { MessageModule } from 'primeng/message';
 
 /**
  * Avertissement permanent exigé par le cahier des charges (F-10).
@@ -8,8 +9,9 @@ export const MEDICAL_DISCLAIMER = 'Aide à la décision · sous réserve d’avi
 
 @Component({
   selector: 'app-medical-disclaimer',
+  imports: [MessageModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<p class="disclaimer" role="note">{{ text }}</p>`,
+  template: `<p-message severity="warn" styleClass="disclaimer" role="note">{{ text }}</p-message>`,
   styles: `
     .disclaimer {
       margin: 0;

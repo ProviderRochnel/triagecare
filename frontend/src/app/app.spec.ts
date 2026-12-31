@@ -27,4 +27,13 @@ describe('App', () => {
       'Aide à la décision · sous réserve d’avis médical',
     );
   });
+
+  it('affiche la navigation principale TriageCare', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[aria-label="Navigation principale"]')).not.toBeNull();
+    expect(compiled.querySelector('[aria-label="Barre d’application"]')).not.toBeNull();
+  });
 });

@@ -85,6 +85,61 @@ class ConsultationTest {
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 
+    @Test
+    void requiresHumanValidationBeforeClosure() {
+        Consultation consultation = consultation(VitalSigns.EMPTY);
+
+        consultation.recordEvaluation(List.of(), EVALUATED_AT);
+        consultation.validate("Dr. Démo", Instant.parse("2026-12-05T10:10:00Z"));
+
+        assertThat(consultation.getStatus()).isEqualTo(ConsultationStatus.VALIDEE);
+        assertThat(consultation.getValidatedBy()).isEqualTo("Dr. Démo");
+        assertThat(consultation.getValidatedAt()).isEqualTo(Instant.parse("2026-12-05T10:10:00Z"));
+        assertThat(consultation.getClosedAt()).isEqualTo(Instant.parse("2026-12-05T10:10:00Z"));
+        assertThat(consultation.isClosed()).isTrue();
+    }
+
+    @Test
+    void validatesUrgentReferralsWithTheHumanDecision() {
+        Consultation consultation = consultation(VitalSigns.EMPTY);
+
+        consultation.recordEvaluation(
+                List.of(new DangerSignal("PCIME-SG-03", "1", "Convulsions")),
+                EVALUATED_AT);
+        consultation.referUrgently("Dr. Démo", Instant.parse("2026-12-05T10:12:00Z"));
+
+        assertThat(consultation.getStatus()).isEqualTo(ConsultationStatus.REFEREE_URGENCE);
+        assertThat(consultation.getValidatedBy()).isEqualTo("Dr. Démo");
+        assertThat(consultation.getClosedAt()).isNotNull();
+    }
+
+    @Test
+    void cannotValidateOrReviewADraft() {
+        Consultation consultation = consultation(VitalSigns.EMPTY);
+
+        assertThatThrownBy(() -> consultation.validate("Dr. Démo", EVALUATED_AT))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_STATUS_TRANSITION));
+        assertThatThrownBy(() -> consultation.review("Nouvelle analyse", "Dr. Démo", EVALUATED_AT))
+                .isInstanceOfSatisfying(DomainException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_STATUS_TRANSITION));
+    }
+
+    @Test
+    void movesAClosedConsultationToReview() {
+        Consultation consultation = consultation(VitalSigns.EMPTY);
+        consultation.recordEvaluation(List.of(), EVALUATED_AT);
+        consultation.validate("Dr. Démo", Instant.parse("2026-12-05T10:10:00Z"));
+
+        consultation.review("Évolution à surveiller", "Dr. Relecteur",
+                Instant.parse("2026-12-06T09:00:00Z"));
+
+        assertThat(consultation.getStatus()).isEqualTo(ConsultationStatus.REVUE);
+        assertThat(consultation.getReviewNote()).isEqualTo("Évolution à surveiller");
+        assertThat(consultation.getReviewedBy()).isEqualTo("Dr. Relecteur");
+        assertThat(consultation.getReviewedAt()).isEqualTo(Instant.parse("2026-12-06T09:00:00Z"));
+    }
+
     private Consultation consultation(VitalSigns vitals) {
         return new Consultation(
                 twoYearOldChild,

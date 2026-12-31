@@ -90,6 +90,8 @@ services:
     environment:
       TRIAGE_SERVICE_URL: http://triage-service:8081
       AI_SERVICE_URL: http://ai-service:8082
+      TRIAGECARE_JWT_SECRET: ${TRIAGECARE_JWT_SECRET:-triagecare-local-development-secret-change-me-32bytes}
+      TRIAGECARE_DEMO_PASSWORD: ${TRIAGECARE_DEMO_PASSWORD:-demo}
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
     ports:
       - "127.0.0.1:8080:8080"

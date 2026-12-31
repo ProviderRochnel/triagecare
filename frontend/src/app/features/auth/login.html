@@ -1,0 +1,54 @@
+<main class="login-page">
+  <section class="login-brand" aria-label="Présentation TriageCare">
+    <div class="brand-mark" aria-hidden="true"><i class="pi pi-plus"></i></div>
+    <p class="eyebrow">TRIAGECARE</p>
+    <h1>La technologie au service de la santé.</h1>
+    <p>Connectez-vous à votre espace professionnel de triage et d’orientation.</p>
+  </section>
+
+  <p-card styleClass="login-card">
+    <div class="login-heading">
+      <p class="eyebrow">CONNEXION</p>
+      <h2>Accéder à TriageCare</h2>
+      <p>Compte fictif de démonstration uniquement.</p>
+    </div>
+
+    @if (error()) {
+      <p-message severity="error" role="alert">{{ error() }}</p-message>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <label class="field" for="username">
+        <span>Nom d’utilisateur</span>
+        <input pInputText id="username" formControlName="username" autocomplete="username" />
+      </label>
+      <label class="field" for="password">
+        <span>Mot de passe</span>
+        <p-password
+          inputId="password"
+          formControlName="password"
+          [feedback]="false"
+          [toggleMask]="true"
+          autocomplete="current-password"
+          styleClass="password-field"
+        />
+      </label>
+      <p-button
+        type="submit"
+        label="Se connecter"
+        icon="pi pi-sign-in"
+        [loading]="busy()"
+        styleClass="login-submit"
+      />
+    </form>
+
+    <div class="demo-users">
+      <p>Comptes de démonstration</p>
+      <div>
+        <p-button label="Médecin" size="small" text="true" (onClick)="useDemo('doctor')" />
+        <p-button label="Infirmier" size="small" text="true" (onClick)="useDemo('nurse')" />
+        <p-button label="Admin" size="small" text="true" (onClick)="useDemo('admin')" />
+      </div>
+    </div>
+  </p-card>
+</main>

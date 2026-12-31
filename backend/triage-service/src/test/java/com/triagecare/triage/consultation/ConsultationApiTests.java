@@ -235,4 +235,79 @@ class ConsultationApiTests {
         assertProblem(api.get(unknown), HttpStatus.NOT_FOUND, "CONSULTATION_NOT_FOUND");
         assertProblem(api.post(unknown + "/evaluate"), HttpStatus.NOT_FOUND, "CONSULTATION_NOT_FOUND");
     }
+
+    @Test
+    void requiresHumanValidationBeforeAConsultationIsClosed() {
+        String patientId = api.createPatientAged(8);
+        String id = api.createConsultation("""
+                {"patientId": "%s", "reason": "Contrôle"}
+                """.formatted(patientId));
+        api.post("/api/consultations/" + id + "/evaluate");
+
+        DocumentContext body = json(api.post("/api/consultations/" + id + "/validate",
+                """
+                {"actor":"Dr. Démo"}
+                """));
+
+        assertThat(body.read("$.status", String.class)).isEqualTo("VALIDEE");
+        assertThat(body.read("$.validatedBy", String.class)).isEqualTo("Dr. Démo");
+        assertThat(body.read("$.validatedAt", String.class)).isNotBlank();
+
+        DocumentContext audit = json(api.get("/api/audit-events/consultation/" + id));
+        assertThat(audit.read("$[*].action", List.class))
+                .contains("CONSULTATION_VALIDATED", "CONSULTATION_CREATED");
+    }
+
+    @Test
+    void cannotValidateAnUrgentConsultationAsSurPlace() {
+        String patientId = api.createPatientAged(3);
+        String id = api.createConsultation("""
+                {"patientId": "%s", "reason": "Convulsions", "symptoms":[{"code":"CONVULSIONS","severity":"SEVERE"}]}
+                """.formatted(patientId));
+        api.post("/api/consultations/" + id + "/evaluate");
+
+        assertProblem(api.post("/api/consultations/" + id + "/validate",
+                        """
+                        {"actor":"Dr. Démo"}
+                        """),
+                HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION");
+    }
+
+    @Test
+    void recordsUrgentReferralAndMedicalReview() {
+        String patientId = api.createPatientAged(3);
+        String id = api.createConsultation("""
+                {"patientId": "%s", "reason": "Convulsions", "symptoms":[{"code":"CONVULSIONS","severity":"SEVERE"}]}
+                """.formatted(patientId));
+        api.post("/api/consultations/" + id + "/evaluate");
+
+        DocumentContext referred = json(api.post("/api/consultations/" + id + "/refer-urgently",
+                """
+                {"actor":"Dr. Urgence"}
+                """));
+        assertThat(referred.read("$.status", String.class)).isEqualTo("REFEREE_URGENCE");
+        assertThat(referred.read("$.validatedBy", String.class)).isEqualTo("Dr. Urgence");
+
+        DocumentContext reviewed = json(api.post("/api/consultations/" + id + "/review",
+                """
+                {"actor":"Dr. Relecteur","note":"Évolution surveillée"}
+                """));
+        assertThat(reviewed.read("$.status", String.class)).isEqualTo("REVUE");
+        assertThat(reviewed.read("$.reviewNote", String.class)).isEqualTo("Évolution surveillée");
+        assertThat(reviewed.read("$.reviewedBy", String.class)).isEqualTo("Dr. Relecteur");
+    }
+
+    @Test
+    void cannotValidateADraftConsultation() {
+        String patientId = api.createPatientAged(10);
+        String id = api.createConsultation("""
+                {"patientId": "%s", "reason": "Contrôle"}
+                """.formatted(patientId));
+
+        assertProblem(api.post("/api/consultations/" + id + "/validate",
+                        """
+                        {"actor":"Dr. Démo"}
+                        """),
+                HttpStatus.CONFLICT, "INVALID_STATUS_TRANSITION");
+    }
 }

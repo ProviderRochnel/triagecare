@@ -15,6 +15,7 @@ import { StepsModule } from 'primeng/steps';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 import { MenuItem } from 'primeng/api';
+import { AuthService } from '../../core/auth/auth.service';
 import {
   AiSuggestion,
   ConsultationRequest,
@@ -69,6 +70,7 @@ const VITAL_FIELDS = [
 })
 export class TriageWorkspace implements OnInit {
   private readonly api = inject(TriageApi);
+  private readonly auth = inject(AuthService);
 
   readonly steps: MenuItem[] = [
     { label: 'Patient' },
@@ -101,6 +103,7 @@ export class TriageWorkspace implements OnInit {
   readonly symptomCategories = signal<SymptomCategory[]>([]);
   readonly selectedSymptoms = signal<Record<string, SelectedSymptom>>({});
   readonly result = signal<ConsultationResult | null>(null);
+  readonly reviewNote = signal('');
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly patientCodeControl = new FormControl('', {
@@ -305,6 +308,47 @@ export class TriageWorkspace implements OnInit {
       return suggestion.message ?? 'Aucune suggestion exploitable n’a été produite.';
     }
     return null;
+  }
+
+  validateConsultation(): void {
+    const consultation = this.result();
+    if (!consultation) {
+      return;
+    }
+    const actor = this.auth.currentUser()?.displayName ?? 'Soignant démo';
+    this.busy.set(true);
+    this.api.validateConsultation(consultation.id, actor).pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: (updated) => this.result.set(updated),
+      error: (error: unknown) => this.error.set(this.describeError(error)),
+    });
+  }
+
+  referConsultationUrgently(): void {
+    const consultation = this.result();
+    if (!consultation) {
+      return;
+    }
+    const actor = this.auth.currentUser()?.displayName ?? 'Soignant démo';
+    this.busy.set(true);
+    this.api.referConsultationUrgently(consultation.id, actor).pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: (updated) => this.result.set(updated),
+      error: (error: unknown) => this.error.set(this.describeError(error)),
+    });
+  }
+
+  reviewConsultation(): void {
+    const consultation = this.result();
+    if (!consultation) {
+      return;
+    }
+    const actor = this.auth.currentUser()?.displayName ?? 'Soignant démo';
+    this.busy.set(true);
+    this.api.reviewConsultation(consultation.id, actor, this.reviewNote().trim()).pipe(
+      finalize(() => this.busy.set(false)),
+    ).subscribe({
+      next: (updated) => this.result.set(updated),
+      error: (error: unknown) => this.error.set(this.describeError(error)),
+    });
   }
 
   private buildConsultationRequest(patientId: string): ConsultationRequest {

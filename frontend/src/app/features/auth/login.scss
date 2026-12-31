@@ -1,0 +1,142 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background: #f8fafc;
+}
+
+.login-page {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: minmax(18rem, 1fr) minmax(20rem, 34rem);
+  align-items: center;
+  gap: clamp(2rem, 8vw, 8rem);
+  padding: clamp(1.25rem, 6vw, 5rem);
+}
+
+.login-brand {
+  max-width: 34rem;
+  margin-left: auto;
+}
+
+.brand-mark {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 1.25rem;
+  place-items: center;
+  border-radius: 1rem;
+  background: #2563eb;
+  color: white;
+  font-size: 1.35rem;
+  box-shadow: 0 12px 28px rgb(37 99 235 / 20%);
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: #2563eb;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  max-width: 30rem;
+  margin-bottom: 1rem;
+  color: #172033;
+  font-size: clamp(2.2rem, 5vw, 4.25rem);
+  line-height: 1.05;
+}
+
+.login-brand > p:last-child {
+  max-width: 28rem;
+  color: #64748b;
+  font-size: 1.05rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.login-heading h2 {
+  margin-bottom: 0.35rem;
+  color: #172033;
+  font-size: 1.75rem;
+}
+
+.login-heading p:last-child {
+  color: #64748b;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.45rem;
+  color: #29384e;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.field input {
+  width: 100%;
+}
+
+:host ::ng-deep .password-field,
+:host ::ng-deep .password-field input {
+  width: 100%;
+}
+
+:host ::ng-deep .login-submit {
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.demo-users {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.demo-users p {
+  margin-bottom: 0.35rem;
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.demo-users div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+@media (max-width: 760px) {
+  .login-page {
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 1.5rem;
+  }
+
+  .login-brand {
+    margin: 0;
+  }
+
+  h1 {
+    font-size: 2.25rem;
+  }
+
+  .login-card {
+    max-width: none;
+  }
+}

@@ -48,7 +48,7 @@ class GatewayRoutingTests {
 
     @Test
     void routesApiCallsToTriageService() throws Exception {
-        HttpResponse<String> response = get("/api/patients");
+        HttpResponse<String> response = getAuthenticated("/api/patients");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).isEqualTo("triage-service:/api/patients");
@@ -56,7 +56,7 @@ class GatewayRoutingTests {
 
     @Test
     void routesProtocolCallsToAiService() throws Exception {
-        HttpResponse<String> response = get("/api/protocols/42");
+        HttpResponse<String> response = getAuthenticated("/api/protocols/42");
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).isEqualTo("ai-service:/api/protocols/42");
@@ -77,8 +77,49 @@ class GatewayRoutingTests {
         assertThat(response.body()).contains("\"status\":\"UP\"");
     }
 
+    @Test
+    void rejectsApiCallsWithoutAToken() throws Exception {
+        HttpResponse<String> response = get("/api/patients");
+
+        assertThat(response.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void returnsADemoJwtAndRejectsWrongCredentials() throws Exception {
+        HttpRequest login = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/auth/login"))
+                .POST(HttpRequest.BodyPublishers.ofString("{\"username\":\"doctor\",\"password\":\"demo\"}", StandardCharsets.UTF_8))
+                .header("Content-Type", "application/json")
+                .build();
+        HttpResponse<String> loginResponse = http.send(login, HttpResponse.BodyHandlers.ofString());
+        assertThat(loginResponse.statusCode()).isEqualTo(200);
+        assertThat(loginResponse.body()).contains("\"role\":\"DOCTOR\"");
+        assertThat(loginResponse.body()).contains("\"token\":\"");
+
+        HttpRequest wrong = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/auth/login"))
+                .POST(HttpRequest.BodyPublishers.ofString("{\"username\":\"doctor\",\"password\":\"wrong\"}", StandardCharsets.UTF_8))
+                .header("Content-Type", "application/json")
+                .build();
+        HttpResponse<String> wrongResponse = http.send(wrong, HttpResponse.BodyHandlers.ofString());
+        assertThat(wrongResponse.statusCode()).isEqualTo(401);
+    }
+
     private HttpResponse<String> get(String path) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).GET().build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> getAuthenticated(String path) throws Exception {
+        HttpRequest login = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/auth/login"))
+                .POST(HttpRequest.BodyPublishers.ofString("{\"username\":\"doctor\",\"password\":\"demo\"}", StandardCharsets.UTF_8))
+                .header("Content-Type", "application/json")
+                .build();
+        HttpResponse<String> loginResponse = http.send(login, HttpResponse.BodyHandlers.ofString());
+        String token = loginResponse.body().replaceAll(".*\"token\":\"([^\"]+)\".*", "$1");
+
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Authorization", "Bearer " + token)
+                .GET()
+                .build();
         return http.send(request, HttpResponse.BodyHandlers.ofString());
     }
 

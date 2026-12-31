@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { TriageApi } from '../../core/triage-api';
@@ -27,6 +28,9 @@ describe('TriageWorkspace', () => {
     createPatient: vi.fn().mockReturnValue(of(patient)),
     createConsultation: vi.fn(),
     evaluateConsultation: vi.fn(),
+    validateConsultation: vi.fn(),
+    referConsultationUrgently: vi.fn(),
+    reviewConsultation: vi.fn(),
   };
 
   beforeEach(() => {
@@ -46,6 +50,7 @@ describe('TriageWorkspace', () => {
       imports: [TriageWorkspace],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
         { provide: TriageApi, useValue: api },
       ],
     });
@@ -90,6 +95,7 @@ describe('TriageWorkspace', () => {
     api.evaluateConsultation.mockReturnValue(
       of({
         id: 'consultation-1',
+        status: 'EN_ATTENTE_VALIDATION',
         urgentReferral: true,
         dangerAlerts: [{ ruleId: 'PCIME_CONVULSIONS', message: 'Convulsions observées.' }],
         aiSuggestion: {

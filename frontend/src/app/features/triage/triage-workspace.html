@@ -1,0 +1,355 @@
+<section class="workspace">
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">ESPACE SOIGNANT</p>
+      <h1>Nouvelle évaluation</h1>
+      <p class="intro">Recueillez les informations utiles puis consultez les alertes et suggestions.</p>
+    </div>
+    <p-tag value="Données fictives" severity="secondary" styleClass="demo-badge" />
+  </div>
+
+  <p-steps
+    [model]="steps"
+    [activeIndex]="activeStepIndex()"
+    [readonly]="true"
+    styleClass="triage-steps"
+    aria-label="Étapes de l’évaluation"
+  />
+
+  @if (error()) {
+    <p-message severity="error" styleClass="error-banner" role="alert">{{ error() }}</p-message>
+  }
+
+  @if (step() === 'patient') {
+    <p-card styleClass="card patient-card" aria-labelledby="patient-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ÉTAPE 1</p>
+          <h2 id="patient-title">Patient</h2>
+        </div>
+        <p class="muted">Aucun nom ni identifiant personnel n’est demandé.</p>
+      </div>
+
+      <p-select-button
+        [options]="patientModeOptions"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="patientMode()"
+        (ngModelChange)="setPatientMode($event)"
+        styleClass="mode-switch"
+        aria-label="Mode de sélection du patient"
+      />
+
+      @if (patientMode() === 'search') {
+        <form class="inline-form" (submit)="$event.preventDefault(); searchPatients()">
+          <label for="patient-code">Code patient</label>
+          <div class="input-action">
+            <input pInputText id="patient-code" [formControl]="patientCodeControl" autocomplete="off" />
+            <p-button
+              label="Rechercher"
+              type="submit"
+              [loading]="busy()"
+              styleClass="button primary"
+            />
+          </div>
+          <p class="field-hint">Le code est généré par TriageCare lors de la création de la fiche.</p>
+        </form>
+
+        @if (searchResults().length > 0) {
+          <ul class="patient-results" aria-label="Résultats de recherche">
+            @for (patient of searchResults(); track patient.id) {
+              <li>
+                <div>
+                  <strong>{{ patient.code }}</strong>
+                  <span>{{ patient.ageInMonths }} mois · {{ patient.sex === 'FEMALE' ? 'Femme' : 'Homme' }}</span>
+                </div>
+                <p-button
+                  label="Sélectionner"
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  (onClick)="choosePatient(patient)"
+                />
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <form class="form-grid" [formGroup]="patientForm" (ngSubmit)="createPatient()">
+          <label class="field">
+            <span>Âge en années <b aria-hidden="true">*</b></span>
+            <input pInputText type="number" min="0" max="120" formControlName="ageYears" />
+          </label>
+          <label class="field">
+            <span>Mois supplémentaires</span>
+            <input pInputText type="number" min="0" max="11" formControlName="ageMonths" />
+          </label>
+          <div class="field">
+            <span>Sexe <b aria-hidden="true">*</b></span>
+            <p-select
+              inputId="patient-sex"
+              [options]="sexOptions"
+              optionLabel="label"
+              optionValue="value"
+              formControlName="sex"
+              placeholder="Sélectionner"
+            />
+          </div>
+          @if (patientForm.controls.sex.value === 'FEMALE') {
+            <div class="field">
+              <span>Grossesse</span>
+              <p-select
+                inputId="patient-pregnancy"
+                [options]="pregnancyOptions"
+                optionLabel="label"
+                optionValue="value"
+                formControlName="pregnant"
+                placeholder="Sélectionner"
+              />
+            </div>
+          }
+          <div class="form-actions">
+            <p-button
+              label="Créer et continuer"
+              type="submit"
+              [loading]="busy()"
+              styleClass="button primary"
+            />
+          </div>
+        </form>
+      }
+    </p-card>
+  }
+
+  @if (step() === 'consultation') {
+    <p-card styleClass="card" aria-labelledby="consultation-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ÉTAPE 2</p>
+          <h2 id="consultation-title">Évaluation clinique</h2>
+        </div>
+        <p-button
+          label="Changer de patient"
+          type="button"
+          link="true"
+          (onClick)="step.set('patient')"
+        />
+      </div>
+
+      @if (selectedPatient(); as patient) {
+        <div class="patient-summary">
+          <span>Patient <strong>{{ patient.code }}</strong></span>
+          <span>{{ patient.ageInMonths }} mois</span>
+          <span>{{ patient.sex === 'FEMALE' ? 'Femme' : 'Homme' }}</span>
+        </div>
+      }
+
+      <form [formGroup]="intakeForm" (ngSubmit)="submitConsultation()">
+        <label class="field full">
+          <span>Motif de consultation <b aria-hidden="true">*</b></span>
+          <textarea pTextarea formControlName="reason" rows="3" maxlength="500"></textarea>
+        </label>
+
+        <div class="form-grid compact-grid">
+          <label class="field">
+            <span>Durée d’évolution (jours)</span>
+            <input pInputText type="number" min="0" max="3650" formControlName="onsetDays" />
+          </label>
+          <label class="field">
+            <span>Température (°C)</span>
+            <input pInputText type="number" min="25" max="45" step="0.1" formControlName="temperatureC" />
+          </label>
+          <label class="field">
+            <span>Fréquence cardiaque (/min)</span>
+            <input pInputText type="number" min="20" max="300" formControlName="heartRate" />
+          </label>
+          <label class="field">
+            <span>Fréquence respiratoire (/min)</span>
+            <input pInputText type="number" min="5" max="150" formControlName="respiratoryRate" />
+          </label>
+          <label class="field">
+            <span>Saturation en oxygène (%)</span>
+            <input pInputText type="number" min="40" max="100" formControlName="spo2" />
+          </label>
+          <label class="field">
+            <span>Pression systolique (mmHg)</span>
+            <input pInputText type="number" min="40" max="300" formControlName="systolicBp" />
+          </label>
+          <label class="field">
+            <span>Pression diastolique (mmHg)</span>
+            <input pInputText type="number" min="20" max="200" formControlName="diastolicBp" />
+          </label>
+          <label class="field">
+            <span>Glycémie (g/L)</span>
+            <input pInputText type="number" min="0.1" max="10" step="0.01" formControlName="glucoseGPerL" />
+          </label>
+        </div>
+
+        <div class="symptom-heading">
+          <div>
+            <h3>Symptômes observés</h3>
+            <p class="field-hint">Les signes de danger sont présentés en premier.</p>
+          </div>
+        </div>
+        @for (category of symptomCategories(); track category.category) {
+          <p-fieldset [legend]="category.label" styleClass="symptom-category">
+            <div class="symptom-grid">
+              @for (symptom of category.symptoms; track symptom.code) {
+                <div class="symptom-option">
+                  <p-checkbox
+                    [inputId]="'symptom-' + symptom.code"
+                    [binary]="true"
+                    [ngModel]="isSymptomSelected(symptom.code)"
+                    (ngModelChange)="setSymptom(symptom.code, $event)"
+                  />
+                  <label [for]="'symptom-' + symptom.code">{{ symptom.label }}</label>
+                </div>
+              }
+            </div>
+            @for (symptom of category.symptoms; track symptom.code) {
+              @if (isSymptomSelected(symptom.code)) {
+                <div class="symptom-details">
+                  <div class="field">
+                    <span>Intensité · {{ symptom.label }}</span>
+                    <p-select
+                      [options]="severityOptions"
+                      optionLabel="label"
+                      optionValue="value"
+                      [ngModel]="selectedSymptoms()[symptom.code].severity"
+                      (ngModelChange)="updateSymptomSeverity(symptom.code, $event)"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </div>
+                  @if (symptom.code === 'OTHER') {
+                    <label class="field">
+                      <span>Précision requise</span>
+                      <input
+                        pInputText
+                        [value]="selectedSymptoms()['OTHER'].freeText"
+                        (input)="updateOtherSymptom($any($event.target).value)"
+                        maxlength="500"
+                      />
+                    </label>
+                  }
+                </div>
+              }
+            }
+          </p-fieldset>
+        }
+
+        <div class="form-actions">
+          <p-button
+            [label]="busy() ? 'Évaluation en cours…' : draftConsultationId ? 'Réessayer l’évaluation' : 'Évaluer la consultation'"
+            type="submit"
+            [loading]="busy()"
+            styleClass="button primary"
+          />
+        </div>
+      </form>
+    </p-card>
+  }
+
+  @if (step() === 'result') {
+    @if (result(); as consultation) {
+      <section class="results" aria-labelledby="results-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ÉTAPE 3</p>
+            <h2 id="results-title">Résultat de l’évaluation</h2>
+          </div>
+          <p-button
+            label="Nouvelle évaluation"
+            type="button"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="newAssessment()"
+          />
+        </div>
+
+        @if (consultation.urgentReferral) {
+          <p-message
+            class="urgent-alert"
+            severity="error"
+            styleClass="urgent-alert"
+            role="alert"
+            aria-live="assertive"
+            aria-labelledby="urgent-title"
+          >
+            <p class="urgent-label">ALERTE PRIORITAIRE</p>
+            <h3 id="urgent-title">Référer en urgence</h3>
+            @for (alert of consultation.dangerAlerts; track alert.ruleId) {
+              <p>{{ alert.message }}</p>
+            }
+          </p-message>
+        } @else {
+          <p-message
+            class="safe-result"
+            severity="success"
+            styleClass="safe-result"
+            aria-label="Aucune alerte de danger détectée"
+          >
+            Aucune alerte de danger détectée par les règles.
+          </p-message>
+        }
+
+        @if (consultation.aiSuggestion; as suggestion) {
+          <p-panel class="suggestion-panel" aria-labelledby="suggestion-title">
+            <ng-template #header>
+              <div>
+            <p class="eyebrow">AIDE À LA DÉCISION · IA</p>
+            <h3 id="suggestion-title">
+              {{ suggestion.status === 'SUGGESTED' ? 'Suggestion à examiner' : 'Suggestion indisponible ou insuffisante' }}
+            </h3>
+              </div>
+            </ng-template>
+            @if (suggestionMessage(suggestion); as message) {
+              <p class="suggestion-message">{{ message }}</p>
+            }
+            @if (suggestion.status === 'SUGGESTED') {
+              @if (suggestion.orientation) {
+                <p class="orientation">
+                  Orientation proposée :
+                  <strong>{{ suggestion.orientation === 'SUR_PLACE' ? 'Sur place' : suggestion.orientation === 'REFERER' ? 'Référer' : 'Urgence' }}</strong>
+                </p>
+              }
+              @if (suggestion.hypotheses?.length) {
+                <h4>Hypothèses à examiner</h4>
+                @for (hypothesis of suggestion.hypotheses; track hypothesis.pathologie) {
+                  <article class="hypothesis">
+                    <h5>{{ hypothesis.pathologie }}</h5>
+                    @if (hypothesis.arguments?.length) {
+                      <p>{{ hypothesis.arguments.join(' · ') }}</p>
+                    }
+                    @if (hypothesis.elements_a_rechercher?.length) {
+                      <p><strong>À rechercher :</strong> {{ hypothesis.elements_a_rechercher.join(' · ') }}</p>
+                    }
+                  </article>
+                }
+              }
+              @if (suggestion.conduite_a_tenir?.length) {
+                <h4>Conduite à tenir</h4>
+                <ul>
+                  @for (item of suggestion.conduite_a_tenir; track item) {
+                    <li>{{ item }}</li>
+                  }
+                </ul>
+              }
+              @if (suggestion.sources?.length) {
+                <h4>Sources du protocole</h4>
+                <ul class="sources">
+                  @for (source of suggestion.sources; track source.document + source.section + source.version) {
+                    <li><strong>{{ source.document }}</strong> · {{ source.section }} · version {{ source.version }}</li>
+                  }
+                </ul>
+              }
+            }
+          </p-panel>
+        } @else {
+          <p-panel header="Suggestion IA non disponible" class="suggestion-panel">
+            <p>Les règles de danger restent applicables. La suggestion n’a pas été renvoyée par le service.</p>
+          </p-panel>
+        }
+      </section>
+    }
+  }
+</section>

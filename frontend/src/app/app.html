@@ -1,7 +1,116 @@
-<header class="app-header">
-  <span class="brand">TriageCare</span>
-</header>
-<app-medical-disclaimer />
-<main class="app-main">
-  <router-outlet />
-</main>
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Navigation principale">
+    <a class="brand" routerLink="/" aria-label="Accueil TriageCare">
+      <span class="brand-mark" aria-hidden="true"><i class="pi pi-plus"></i></span>
+      <span class="brand-copy">
+        <strong>TriageCare</strong>
+        <small>La technologie au service de la santé.</small>
+      </span>
+    </a>
+
+    <nav class="primary-nav" aria-label="Modules disponibles">
+      @for (item of availableNavigation; track item.route) {
+        <a
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+          class="nav-item"
+        >
+          <i [class]="item.icon" aria-hidden="true"></i>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="future-nav">
+      <p>EXTENSIONS À VENIR</p>
+      @for (item of futureNavigation; track item.label) {
+        <span class="nav-item nav-item--disabled" aria-disabled="true">
+          <i [class]="item.icon" aria-hidden="true"></i>
+          <span>{{ item.label }}</span>
+        </span>
+      }
+    </div>
+
+    <div class="sidebar-profile">
+      <p-avatar label="TC" shape="circle" styleClass="profile-avatar" />
+      <div>
+        <strong>Utilisateur démo</strong>
+        <span>Personnel soignant</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-column">
+    <p-toolbar styleClass="app-header" aria-label="Barre d’application">
+      <ng-template #start>
+        <div class="header-start">
+          <p-button
+            type="button"
+            icon="pi pi-bars"
+            [text]="true"
+            styleClass="mobile-menu-button"
+            aria-label="Ouvrir le menu"
+            (onClick)="mobileMenuOpen.set(true)"
+          />
+          <span class="today">{{ today }}</span>
+        </div>
+      </ng-template>
+      <ng-template #end>
+        <div class="header-end">
+          <label class="global-search">
+            <i class="pi pi-search" aria-hidden="true"></i>
+            <span class="sr-only">Recherche globale</span>
+            <input type="search" placeholder="Rechercher un patient" aria-label="Recherche globale" />
+          </label>
+          <p-button
+            type="button"
+            icon="pi pi-bell"
+            [text]="true"
+            severity="secondary"
+            aria-label="Notifications"
+          />
+          <span class="connection-state"><span aria-hidden="true"></span> En ligne</span>
+          <p-avatar label="TC" shape="circle" styleClass="header-avatar" />
+        </div>
+      </ng-template>
+    </p-toolbar>
+
+    <app-medical-disclaimer />
+
+    <main class="app-main">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<p-drawer
+  [(visible)]="mobileMenuOpen"
+  position="left"
+  styleClass="mobile-drawer"
+  aria-label="Menu mobile"
+>
+  <ng-template #header>
+    <span class="brand brand--drawer">
+      <span class="brand-mark" aria-hidden="true"><i class="pi pi-plus"></i></span>
+      <span class="brand-copy">
+        <strong>TriageCare</strong>
+        <small>La technologie au service de la santé.</small>
+      </span>
+    </span>
+  </ng-template>
+  <nav class="primary-nav" aria-label="Navigation principale mobile">
+    @for (item of availableNavigation; track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: item.route === '/' }"
+        class="nav-item"
+        (click)="mobileMenuOpen.set(false)"
+      >
+        <i [class]="item.icon" aria-hidden="true"></i>
+        <span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+</p-drawer>

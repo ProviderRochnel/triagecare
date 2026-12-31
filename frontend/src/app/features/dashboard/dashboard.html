@@ -1,0 +1,87 @@
+<section class="dashboard" aria-labelledby="dashboard-title">
+  <div class="welcome-card">
+    <div>
+      <p class="eyebrow">ESPACE DE TRAVAIL</p>
+      <h1 id="dashboard-title">Bienvenue sur TriageCare</h1>
+      <p>La technologie au service de la santé.</p>
+    </div>
+    <p-button
+      routerLink="/triage"
+      label="Nouvelle évaluation"
+      icon="pi pi-plus"
+      styleClass="welcome-action"
+    />
+  </div>
+
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">MODULES DISPONIBLES</p>
+      <h2>Accès rapide</h2>
+    </div>
+  </div>
+
+  <div class="quick-grid">
+    <p-card styleClass="quick-card quick-card--blue">
+      <div class="quick-icon"><i class="pi pi-users" aria-hidden="true"></i></div>
+      <p-tag value="Disponible" severity="success" />
+      <h3>Patients</h3>
+      <p>Créer une fiche fictive ou retrouver un patient par son code.</p>
+    </p-card>
+
+    <p-card styleClass="quick-card quick-card--violet">
+      <div class="quick-icon"><i class="pi pi-heart" aria-hidden="true"></i></div>
+      <p-tag value="Disponible" severity="success" />
+      <h3>Consultations</h3>
+      <p>Saisir les signes cliniques et lancer les règles déterministes de danger.</p>
+      <p-button routerLink="/triage" label="Ouvrir le triage" text="true" icon="pi pi-arrow-right" />
+    </p-card>
+
+    <p-card styleClass="quick-card quick-card--green">
+      <div class="quick-icon"><i class="pi pi-sparkles" aria-hidden="true"></i></div>
+      <p-tag value="Disponible" severity="success" />
+      <h3>Suggestions IA</h3>
+      <p>Consulter les suggestions sourcées après la détection des alertes.</p>
+    </p-card>
+  </div>
+
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">ÉVOLUTIONS DU PRODUIT</p>
+      <h2>Fonctionnalités non encore connectées</h2>
+    </div>
+  </div>
+
+  <div class="roadmap-grid">
+    <p-card styleClass="roadmap-card">
+      <p-tag value="À venir" severity="warn" />
+      <h3>Rendez-vous</h3>
+      <p>Planification et confirmations.</p>
+    </p-card>
+    <p-card styleClass="roadmap-card">
+      <p-tag value="À venir" severity="warn" />
+      <h3>Hospitalisations</h3>
+      <p>Admission, lits et suivi des soins.</p>
+    </p-card>
+    <p-card styleClass="roadmap-card">
+      <p-tag value="À venir" severity="warn" />
+      <h3>Laboratoire</h3>
+      <p>Demandes et résultats d’analyses.</p>
+    </p-card>
+    <p-card styleClass="roadmap-card">
+      <p-tag value="À venir" severity="warn" />
+      <h3>Pharmacie et caisse</h3>
+      <p>Stocks, prescriptions et paiements.</p>
+    </p-card>
+  </div>
+
+  <p-card styleClass="integration-note">
+    <div class="integration-note__icon"><i class="pi pi-info-circle" aria-hidden="true"></i></div>
+    <div>
+      <h3>Aucune donnée fictive n’est affichée</h3>
+      <p>
+        Les statistiques hospitalières, graphiques historiques et activités seront affichés uniquement
+        après la disponibilité d’API métier autorisées.
+      </p>
+    </div>
+  </p-card>
+</section>

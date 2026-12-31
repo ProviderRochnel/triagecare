@@ -1,0 +1,147 @@
+:host {
+  display: block;
+}
+
+.dashboard {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.welcome-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 8.5rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid #dce8ff;
+  border-radius: 1.25rem;
+  background: linear-gradient(135deg, #eff6ff 0%, #f8fbff 55%, #edf5ff 100%);
+}
+
+.eyebrow {
+  margin: 0 0 0.35rem;
+  color: #2563eb;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0.35rem;
+  color: #172033;
+  font-size: clamp(1.65rem, 4vw, 2.35rem);
+  line-height: 1.1;
+}
+
+h2 {
+  margin-bottom: 0;
+  color: #172033;
+  font-size: 1.25rem;
+}
+
+h3 {
+  margin: 0.75rem 0 0.35rem;
+  color: #172033;
+}
+
+.welcome-card p:not(.eyebrow),
+.quick-card p,
+.roadmap-card p,
+.integration-note p {
+  color: #64748b;
+}
+
+.welcome-card p {
+  margin-bottom: 0;
+}
+
+.section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.quick-icon,
+.integration-note__icon {
+  display: grid;
+  width: 2.8rem;
+  height: 2.8rem;
+  place-items: center;
+  border-radius: 0.85rem;
+  color: #2563eb;
+  background: #e8f1ff;
+  font-size: 1.1rem;
+}
+
+.quick-card--violet .quick-icon {
+  color: #7c3aed;
+  background: #ede9fe;
+}
+
+.quick-card--green .quick-icon {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.quick-card p,
+.roadmap-card p,
+.integration-note p {
+  margin-bottom: 0;
+}
+
+.integration-note {
+  border: 1px solid #dbeafe;
+  background: #f8fbff;
+}
+
+.integration-note__icon {
+  flex: 0 0 auto;
+  margin-right: 0.25rem;
+}
+
+@media (max-width: 900px) {
+  .quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roadmap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .welcome-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .quick-grid,
+  .roadmap-grid {
+    grid-template-columns: 1fr;
+  }
+
+  :host ::ng-deep .welcome-action {
+    width: 100%;
+  }
+}

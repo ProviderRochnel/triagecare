@@ -68,7 +68,7 @@ docs/        Cahier des charges
 - [x] J1 : monorepo, Docker Compose, squelettes Spring Boot et Angular, CI
 - [x] J2 : triage-service (patients, consultations, règles de danger)
 - [x] J3 : ai-service (RAG, suggestions sourcées) et appel depuis le triage-service
-- [ ] J4 : parcours soignant dans le front
+- [ ] J4 : parcours soignant dans le front (premier flux disponible : patient, évaluation et résultat ; parcours à compléter)
 - [ ] J5 : sécurité JWT, validation, revue médicale, audit
 - [ ] J6 : tableau de bord, tests Playwright, Kubernetes, démo en ligne
 - [ ] J7 : documentation, captures, comptes de démonstration

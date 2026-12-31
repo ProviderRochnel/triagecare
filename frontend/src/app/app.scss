@@ -4,24 +4,261 @@
   min-height: 100dvh;
 }
 
-.app-header {
+.app-shell {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  background: var(--tc-background);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
   display: flex;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  background: var(--tc-primary);
-  color: var(--tc-on-primary);
+  height: 100dvh;
+  flex-direction: column;
+  border-right: 1px solid var(--tc-line);
+  background: var(--tc-surface);
+  padding: 1.25rem 1rem;
 }
 
 .brand {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--tc-on-surface);
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: #2563eb;
+  color: white;
+  box-shadow: 0 7px 18px rgb(37 99 235 / 18%);
+}
+
+.brand-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.brand-copy strong {
+  font-size: 1.05rem;
+}
+
+.brand-copy small {
+  max-width: 10.5rem;
+  color: var(--tc-muted);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.primary-nav,
+.future-nav {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1.75rem;
+}
+
+.future-nav {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--tc-line);
+}
+
+.future-nav p {
+  margin: 0 0 0.25rem 0.75rem;
+  color: #94a3b8;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.nav-item {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.7rem;
+  padding: 0.65rem 0.75rem;
+  color: #4b5870;
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: 160ms ease;
+}
+
+.nav-item i {
+  width: 1.15rem;
+  text-align: center;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  background: #edf4ff;
+  color: #2563eb;
+}
+
+.nav-item.active {
+  box-shadow: inset 3px 0 #2563eb;
+}
+
+.nav-item--disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: auto;
+  padding: 0.75rem;
+  border-top: 1px solid var(--tc-line);
+}
+
+.sidebar-profile div {
+  display: grid;
+  min-width: 0;
+}
+
+.sidebar-profile strong {
+  font-size: 0.82rem;
+}
+
+.sidebar-profile span {
+  color: var(--tc-muted);
+  font-size: 0.72rem;
+}
+
+.app-column {
+  min-width: 0;
+}
+
+.app-header {
+  min-height: 4.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--tc-line);
+  border-radius: 0;
+  background: rgb(255 255 255 / 92%);
+  padding: 0.65rem 1.25rem;
+}
+
+.header-start,
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.today {
+  color: #526078;
+  font-size: 0.82rem;
+  text-transform: capitalize;
+}
+
+.global-search {
+  display: flex;
+  width: clamp(13rem, 24vw, 20rem);
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid var(--tc-line);
+  border-radius: 0.65rem;
+  background: #f8fafc;
+  padding: 0 0.75rem;
+  color: #94a3b8;
+}
+
+.global-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--tc-on-surface);
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.connection-state {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #64748b;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.connection-state span {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px #dcfce7;
+}
+
+.mobile-menu-button {
+  display: none;
 }
 
 .app-main {
-  flex: 1;
-  width: 100%;
-  max-width: 72rem;
+  width: min(100%, 96rem);
   margin: 0 auto;
-  padding: 1rem;
+  padding: 1.25rem clamp(1rem, 2.5vw, 2rem) 2rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+:host ::ng-deep .profile-avatar,
+:host ::ng-deep .header-avatar {
+  background: #e8f1ff;
+  color: #2563eb;
+  font-weight: 800;
+}
+
+:host ::ng-deep .mobile-drawer {
+  width: min(86vw, 18rem);
+}
+
+@media (max-width: 960px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-menu-button {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding-inline: 0.75rem;
+  }
+
+  .today,
+  .global-search,
+  .connection-state {
+    display: none;
+  }
+
+  .app-main {
+    padding-inline: 0.75rem;
+  }
 }
